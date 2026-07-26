@@ -217,21 +217,63 @@ class _GoogleSignInScreenState extends State<GoogleSignInScreen> {
       if (mounted) setState(() => loading = false);
     }
   }
-  @override Widget build(BuildContext context) => Scaffold(
-    body: Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Spacer(),
-        const Icon(Icons.restaurant, size: 78),
-        const SizedBox(height: 16),
-        Text('Cesarín Pedidos', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium),
-        const SizedBox(height: 8),
-        const Text('Ingresa con tu cuenta de Google para registrar tu identidad y foto.', textAlign: TextAlign.center),
-        const SizedBox(height: 28),
-        FilledButton.icon(onPressed: loading ? null : signIn, icon: const Icon(Icons.login), label: Text(loading ? 'Ingresando...' : 'Ingresar con Google')),
-        const Spacer(),
-        const Text(appVersion, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)),
-      ]),
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: Padding(
+            padding: const EdgeInsets.all(CesarinSpacing.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Spacer(),
+                Center(
+                  child: Container(
+                    width: 92,
+                    height: 92,
+                    decoration: const BoxDecoration(
+                      color: CesarinColors.gold,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.restaurant,
+                      size: 50,
+                      color: CesarinColors.espresso,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: CesarinSpacing.lg),
+                Text(
+                  'Cesarín Pedidos',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+                const SizedBox(height: CesarinSpacing.xs),
+                const Text(
+                  'Ingresa con tu cuenta de Google para registrar tu identidad y foto.',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: CesarinSpacing.lg),
+                FilledButton.icon(
+                  onPressed: loading ? null : signIn,
+                  icon: const Icon(Icons.login),
+                  label: Text(
+                    loading ? 'Ingresando...' : 'Ingresar con Google',
+                  ),
+                ),
+                const Spacer(),
+                const Text(
+                  appVersion,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: Colors.black54),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     ),
   );
 }
