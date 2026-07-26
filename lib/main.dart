@@ -10,6 +10,7 @@ import 'package:intl/intl.dart';
 import 'package:http/http.dart' as http;
 
 import 'catalog.dart';
+import 'design_system.dart';
 import 'firebase_options.dart';
 import 'reload_stub.dart' if (dart.library.html) 'reload_web.dart';
 import 'kitchen_sound_stub.dart' if (dart.library.html) 'kitchen_sound_web.dart';
@@ -18,7 +19,7 @@ import 'open_url_stub.dart' if (dart.library.html) 'open_url_web.dart';
 final soles = NumberFormat.currency(locale: 'es_PE', symbol: 'S/ ', decimalDigits: 2);
 final dateTimeFormat = DateFormat('dd/MM · HH:mm', 'es_PE');
 final appTextScale = ValueNotifier<double>(1.15);
-const appVersion = 'v0.6.15 · 26 jul 2026';
+const appVersion = 'v0.7.0 · 26 jul 2026';
 const avatarOptions = ['🧔', '👨', '👨‍🍳', '👨‍💼', '👨‍🎓', '👩', '👩‍🍳'];
 
 Future<void> main() async {
@@ -107,7 +108,7 @@ class CesarinApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Cesarín Pedidos', debugShowCheckedModeBanner: false, locale: const Locale('es', 'PE'), supportedLocales: const [Locale('es', 'PE'), Locale('es')], localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff9a3412), brightness: Brightness.light), useMaterial3: true, textTheme: ThemeData.light().textTheme.apply(bodyColor: const Color(0xff2d2420), displayColor: const Color(0xff2d2420)), listTileTheme: const ListTileThemeData(textColor: Color(0xff2d2420)), cardTheme: const CardThemeData(elevation: 1, margin: EdgeInsets.symmetric(horizontal: 10, vertical: 6)), inputDecorationTheme: const InputDecorationTheme(border: OutlineInputBorder())),
+    theme: buildCesarinTheme(),
     builder: (context, child) => ValueListenableBuilder<double>(valueListenable: appTextScale, builder: (context, modeScale, _) { final media = MediaQuery.of(context); final systemScale = media.textScaler.scale(16) / 16; return MediaQuery(data: media.copyWith(textScaler: TextScaler.linear(systemScale * modeScale)), child: child!); }),
     home: const AuthGate(),
   );
@@ -329,27 +330,218 @@ String roleLabel(dynamic role) => switch (role) { 'kitchen' => 'Cocina', 'manage
 class RoleHub extends StatelessWidget {
   const RoleHub({super.key, required this.user});
   final AppUser user;
-  @override Widget build(BuildContext context) => WillPopScope(onWillPop: () async {
-    final leave = await showDialog<bool>(context: context, builder: (dialog) => AlertDialog(title: const Text('¿Salir de Cesarín Pedidos?'), content: const Text('¿Estás seguro de que deseas salir?'), actions: [TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancelar')), FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Salir'))]));
-    return leave == true;
-  }, child: Scaffold(
-    appBar: AppBar(title: UserTitle(user: user, label: 'Hola'), actions: [TextSizeButton(user: user), ScheduledOrdersBell(user: user)]),
-    body: ListView(padding: const EdgeInsets.all(20), children: [
-      Text('¿Qué deseas hacer?', style: Theme.of(context).textTheme.headlineSmall),
-      const SizedBox(height: 6),
-      const Text('Elige una vista disponible para ti.'),
-      const SizedBox(height: 18),
-      if (user.roles.contains('waiter')) RoleCard(icon: Icons.receipt_long, title: 'Mesero', subtitle: 'Registrar y cobrar pedidos', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => WaiterHome(user: user.forRole('waiter'))))),
-      if (user.roles.contains('kitchen')) RoleCard(icon: Icons.soup_kitchen, title: 'Cocina', subtitle: 'Preparar y actualizar pedidos', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => KitchenHome(user: user.forRole('kitchen'))))),
-      if (user.roles.contains('manager')) RoleCard(icon: Icons.insights, title: 'Gerencia', subtitle: 'Ventas, análisis y accesos', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ManagerHome(user: user.forRole('manager'))))),
-    ]),
-    bottomNavigationBar: const SafeArea(child: Padding(padding: EdgeInsets.all(12), child: Text(appVersion, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)))),
-  ));
+  @override
+  Widget build(BuildContext context) {
+    final roles = <Widget>[
+      if (user.roles.contains('waiter'))
+        RoleCard(
+          icon: Icons.receipt_long,
+          title: 'Mesero',
+          subtitle: 'Registrar y cobrar pedidos',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => WaiterHome(user: user.forRole('waiter')),
+            ),
+          ),
+        ),
+      if (user.roles.contains('kitchen'))
+        RoleCard(
+          icon: Icons.soup_kitchen,
+          title: 'Cocina',
+          subtitle: 'Preparar y actualizar pedidos',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => KitchenHome(user: user.forRole('kitchen')),
+            ),
+          ),
+        ),
+      if (user.roles.contains('manager'))
+        RoleCard(
+          icon: Icons.insights,
+          title: 'Gerencia',
+          subtitle: 'Ventas, análisis y accesos',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => ManagerHome(user: user.forRole('manager')),
+            ),
+          ),
+        ),
+    ];
+
+    return WillPopScope(
+      onWillPop: () async {
+        final leave = await showDialog<bool>(
+          context: context,
+          builder: (dialog) => AlertDialog(
+            title: const Text('¿Salir de Cesarín Pedidos?'),
+            content: const Text('¿Estás seguro de que deseas salir?'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialog, false),
+                child: const Text('Cancelar'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialog, true),
+                child: const Text('Salir'),
+              ),
+            ],
+          ),
+        );
+        return leave == true;
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: UserTitle(user: user, label: 'Hola'),
+          actions: [
+            TextSizeButton(user: user),
+            ScheduledOrdersBell(user: user),
+          ],
+        ),
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 960),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final padding = CesarinBreakpoints.pagePadding(
+                  constraints.maxWidth,
+                );
+                final availableWidth =
+                    constraints.maxWidth - padding.horizontal;
+                final cardWidth = availableWidth >= 680
+                    ? (availableWidth - CesarinSpacing.sm) / 2
+                    : availableWidth;
+                return ListView(
+                  padding: padding,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(CesarinSpacing.lg),
+                      decoration: BoxDecoration(
+                        color: CesarinColors.peach,
+                        borderRadius: BorderRadius.circular(
+                          CesarinRadius.featured,
+                        ),
+                        border: Border.all(color: CesarinColors.outline),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 62,
+                            height: 62,
+                            decoration: const BoxDecoration(
+                              color: CesarinColors.gold,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.restaurant_menu,
+                              size: 32,
+                              color: CesarinColors.espresso,
+                            ),
+                          ),
+                          const SizedBox(width: CesarinSpacing.md),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '¿Qué deseas hacer?',
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.headlineSmall,
+                                ),
+                                const SizedBox(height: CesarinSpacing.xxs),
+                                const Text(
+                                  'Elige una vista disponible para ti.',
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: CesarinSpacing.md),
+                    Wrap(
+                      spacing: CesarinSpacing.sm,
+                      runSpacing: CesarinSpacing.sm,
+                      children: [
+                        for (final role in roles)
+                          SizedBox(width: cardWidth, child: role),
+                      ],
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+        bottomNavigationBar: const SafeArea(
+          child: Padding(
+            padding: EdgeInsets.all(12),
+            child: Text(
+              appVersion,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: Colors.black54),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
+
 class RoleCard extends StatelessWidget {
   const RoleCard({super.key, required this.icon, required this.title, required this.subtitle, required this.onTap});
   final IconData icon; final String title; final String subtitle; final VoidCallback onTap;
-  @override Widget build(BuildContext context) => Card(child: ListTile(onTap: onTap, contentPadding: const EdgeInsets.all(18), leading: CircleAvatar(radius: 26, child: Icon(icon)), title: Text(title, style: Theme.of(context).textTheme.titleLarge), subtitle: Text(subtitle), trailing: const Icon(Icons.arrow_forward_ios)));
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: 'Abrir $title',
+    child: Card(
+      clipBehavior: Clip.antiAlias,
+      margin: EdgeInsets.zero,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 116),
+          child: Padding(
+            padding: const EdgeInsets.all(CesarinSpacing.md),
+            child: Row(
+              children: [
+                Container(
+                  width: 58,
+                  height: 58,
+                  decoration: BoxDecoration(
+                    color: CesarinColors.gold.withValues(alpha: 0.24),
+                    borderRadius: BorderRadius.circular(CesarinRadius.small),
+                  ),
+                  child: Icon(icon, size: 31, color: CesarinColors.espresso),
+                ),
+                const SizedBox(width: CesarinSpacing.md),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: CesarinSpacing.xxs),
+                      Text(subtitle),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: CesarinSpacing.xs),
+                const Icon(Icons.chevron_right, size: 30),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class TextSizeButton extends StatelessWidget {
@@ -658,21 +850,28 @@ class OrderStart extends StatelessWidget {
     final saved = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => OrderEditor(user: user, initialLocation: location, customerName: customerName, customerAddress: customerAddress)));
     if (saved == true && context.mounted) Navigator.pop(context);
   }
-  Widget tableChoice(BuildContext context, int table) => Material(
-    color: Theme.of(context).colorScheme.secondaryContainer,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-    child: InkWell(
-      borderRadius: BorderRadius.circular(22),
-      onTap: () => choose(context, 'Mesa $table'),
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: FittedBox(
+  Widget tableChoice(BuildContext context, int table) => Semantics(
+    button: true,
+    label: 'Seleccionar mesa $table',
+    child: Material(
+      color: CesarinColors.peach,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(CesarinRadius.featured),
+        side: const BorderSide(color: CesarinColors.gold, width: 1.5),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => choose(context, 'Mesa $table'),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(CesarinSpacing.sm),
             child: Text(
               'Mesa $table',
+              textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: const Color(0xff4a2d25),
+                fontSize: 23,
+                fontWeight: FontWeight.w800,
+                color: CesarinColors.espresso,
               ),
             ),
           ),
@@ -680,7 +879,89 @@ class OrderStart extends StatelessWidget {
       ),
     ),
   );
-  @override Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('¿Dónde es el pedido?')), body: LayoutBuilder(builder: (context, constraints) { final columns = constraints.maxWidth >= 600 ? 4 : 3; return Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Text('Primero selecciona la mesa o tipo de atención', style: Theme.of(context).textTheme.titleLarge), const SizedBox(height: 16), Expanded(child: GridView.builder(itemCount: 8, gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, childAspectRatio: 1, mainAxisSpacing: 14, crossAxisSpacing: 14), itemBuilder: (context, index) => tableChoice(context, index + 1))), const SizedBox(height: 14), Row(children: [Expanded(child: OutlinedButton.icon(style: OutlinedButton.styleFrom(minimumSize: const Size(0, 64)), onPressed: () => choose(context, 'Para llevar', needsContact: true), icon: const Icon(Icons.shopping_bag), label: const Text('Para llevar'))), const SizedBox(width: 12), Expanded(child: OutlinedButton.icon(style: OutlinedButton.styleFrom(minimumSize: const Size(0, 64)), onPressed: () => choose(context, 'Delivery', needsContact: true), icon: const Icon(Icons.delivery_dining), label: const Text('Delivery')))]), const SizedBox(height: 8)])); }));
+
+  Widget modalityButton(
+    BuildContext context, {
+    required String label,
+    required IconData icon,
+  }) => OutlinedButton.icon(
+    style: OutlinedButton.styleFrom(minimumSize: const Size(0, 68)),
+    onPressed: () => choose(context, label, needsContact: true),
+    icon: Icon(icon, size: 28),
+    label: Text(label),
+  );
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('¿Dónde es el pedido?')),
+    body: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 960),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final columns = CesarinBreakpoints.tableColumns(
+              constraints.maxWidth,
+            );
+            final compactActions = constraints.maxWidth < 520;
+            final takeAway = modalityButton(
+              context,
+              label: 'Para llevar',
+              icon: Icons.shopping_bag,
+            );
+            final delivery = modalityButton(
+              context,
+              label: 'Delivery',
+              icon: Icons.delivery_dining,
+            );
+            return Padding(
+              padding: CesarinBreakpoints.pagePadding(constraints.maxWidth),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Primero selecciona la mesa o tipo de atención',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: CesarinSpacing.md),
+                  Expanded(
+                    child: GridView.builder(
+                      itemCount: 8,
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: columns,
+                        childAspectRatio: 1,
+                        mainAxisSpacing: CesarinSpacing.sm,
+                        crossAxisSpacing: CesarinSpacing.sm,
+                      ),
+                      itemBuilder: (context, index) =>
+                          tableChoice(context, index + 1),
+                    ),
+                  ),
+                  const SizedBox(height: CesarinSpacing.sm),
+                  if (compactActions)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        takeAway,
+                        const SizedBox(height: CesarinSpacing.xs),
+                        delivery,
+                      ],
+                    )
+                  else
+                    Row(
+                      children: [
+                        Expanded(child: takeAway),
+                        const SizedBox(width: CesarinSpacing.sm),
+                        Expanded(child: delivery),
+                      ],
+                    ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    ),
+  );
 }
 
 class OrderEditor extends StatefulWidget { const OrderEditor({super.key, required this.user, this.orderId, this.initial, this.initialLocation, this.customerName, this.customerAddress}); final AppUser user; final String? orderId; final Map<String, dynamic>? initial; final String? initialLocation; final String? customerName; final String? customerAddress; @override State<OrderEditor> createState() => _OrderEditorState2(); }
@@ -874,7 +1155,109 @@ class ProductStepper extends StatelessWidget {
   final Product product;
   final int quantity;
   final ValueChanged<int> onQuantityChanged;
-  @override Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13), child: Row(children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(product.name, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 19, fontWeight: FontWeight.w700, color: const Color(0xff2d2420))), const SizedBox(height: 5), Text(soles.format(product.price), style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600, color: const Color(0xff493a34)))])), const SizedBox(width: 8), IconButton(iconSize: 42, constraints: const BoxConstraints(minWidth: 48, minHeight: 48), onPressed: quantity == 0 ? null : () => onQuantityChanged(quantity - 1), icon: const Icon(Icons.remove_circle_outline)), SizedBox(width: 66, child: TextFormField(key: ValueKey('${product.name}-$quantity'), initialValue: '$quantity', textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700), keyboardType: TextInputType.number, decoration: const InputDecoration(isDense: true, contentPadding: EdgeInsets.symmetric(vertical: 14, horizontal: 4)), onFieldSubmitted: (v) => onQuantityChanged(int.tryParse(v) ?? quantity))), IconButton(iconSize: 42, constraints: const BoxConstraints(minWidth: 48, minHeight: 48), onPressed: () => onQuantityChanged(quantity + 1), icon: const Icon(Icons.add_circle))])));
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(CesarinSpacing.md),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final stackControls = constraints.maxWidth < 430;
+          final productInfo = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                product.name,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w800,
+                  color: CesarinColors.ink,
+                ),
+              ),
+              const SizedBox(height: CesarinSpacing.xxs),
+              Text(
+                soles.format(product.price),
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: CesarinColors.terracotta,
+                ),
+              ),
+            ],
+          );
+          final controls = Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                tooltip: 'Quitar ${product.name}',
+                iconSize: 36,
+                style: IconButton.styleFrom(
+                  minimumSize: const Size(52, 52),
+                  backgroundColor: CesarinColors.peach,
+                ),
+                onPressed: quantity == 0
+                    ? null
+                    : () => onQuantityChanged(quantity - 1),
+                icon: const Icon(Icons.remove),
+              ),
+              const SizedBox(width: CesarinSpacing.xs),
+              SizedBox(
+                width: 72,
+                child: TextFormField(
+                  key: ValueKey('${product.name}-$quantity'),
+                  initialValue: '$quantity',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                  keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.done,
+                  decoration: const InputDecoration(
+                    isDense: true,
+                    contentPadding: EdgeInsets.symmetric(
+                      vertical: 14,
+                      horizontal: 6,
+                    ),
+                  ),
+                  onFieldSubmitted: (value) => onQuantityChanged(
+                    int.tryParse(value) ?? quantity,
+                  ),
+                ),
+              ),
+              const SizedBox(width: CesarinSpacing.xs),
+              IconButton(
+                tooltip: 'Agregar ${product.name}',
+                iconSize: 36,
+                style: IconButton.styleFrom(
+                  minimumSize: const Size(52, 52),
+                  backgroundColor: CesarinColors.gold,
+                  foregroundColor: CesarinColors.espresso,
+                ),
+                onPressed: () => onQuantityChanged(quantity + 1),
+                icon: const Icon(Icons.add),
+              ),
+            ],
+          );
+
+          if (stackControls) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                productInfo,
+                const SizedBox(height: CesarinSpacing.sm),
+                Align(alignment: Alignment.centerRight, child: controls),
+              ],
+            );
+          }
+          return Row(
+            children: [
+              Expanded(child: productInfo),
+              const SizedBox(width: CesarinSpacing.sm),
+              controls,
+            ],
+          );
+        },
+      ),
+    ),
+  );
 }
 
 class OrderDetail extends StatelessWidget {

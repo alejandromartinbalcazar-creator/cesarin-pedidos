@@ -6,4 +6,16 @@ void main() {
     expect(catalog, isNotEmpty);
     expect(catalog.every((product) => product.price > 0), isTrue);
   });
+
+  test('los precios del chicharrón están redondeados', () {
+    final kilo = catalog.singleWhere(
+      (product) => product.name == '1 kg de chicharrón',
+    );
+    final medioKilo = catalog.singleWhere(
+      (product) => product.name == '1/2 kg de chicharrón',
+    );
+
+    expect(kilo.price, 100);
+    expect(medioKilo.price, 50);
+  });
 }

@@ -1,5 +1,9 @@
 class Product {
-  const Product({required this.name, required this.price, required this.category, this.description});
+  const Product(
+      {required this.name,
+      required this.price,
+      required this.category,
+      this.description});
 
   final String name;
   final double price;
@@ -11,15 +15,52 @@ const catalog = <Product>[
   Product(name: 'Tamal de chancho', price: 5, category: 'Tamales'),
   Product(name: 'Tamal de pollo', price: 5, category: 'Tamales'),
   Product(name: 'Tamal XL', price: 8, category: 'Tamales'),
-  Product(name: '1 kg de chicharrón', price: 99.90, category: 'Chicharrón', description: 'Incluye chicharrón, camote frito y sarsa'),
-  Product(name: '1/2 kg de chicharrón', price: 49.90, category: 'Chicharrón', description: 'Incluye chicharrón, camote frito y sarsa'),
-  Product(name: '1/4 kg de chicharrón', price: 25, category: 'Chicharrón', description: 'Incluye chicharrón, camote frito y sarsa'),
-  Product(name: 'Combo Cesarín', price: 20, category: 'Combos', description: 'Tamal Cesarín, chicharrón, camote frito, sarsa, café y pan'),
-  Product(name: 'Desayuno maleño', price: 9, category: 'Combos', description: 'Tamal Cesarín, sarsa, pan y café'),
-  Product(name: 'Combo 10 de 10', price: 10, category: 'Combos', description: 'Pan con chicharrón, sarsa y café o infusión'),
-  Product(name: 'Pan con chicharrón', price: 8, category: 'Panes', description: 'Chicharrón, camote frito, pan y sarsa'),
-  Product(name: 'Pan con salchicha', price: 6, category: 'Panes', description: 'Salchicha, camote frito y pan'),
-  Product(name: 'Pan con relleno', price: 5, category: 'Panes', description: 'Relleno, pan y sarsa'),
+  Product(
+      name: '1 kg de chicharrón',
+      price: 100,
+      category: 'Chicharrón',
+      description: 'Incluye chicharrón, camote frito y sarsa'),
+  Product(
+      name: '1/2 kg de chicharrón',
+      price: 50,
+      category: 'Chicharrón',
+      description: 'Incluye chicharrón, camote frito y sarsa'),
+  Product(
+      name: '1/4 kg de chicharrón',
+      price: 25,
+      category: 'Chicharrón',
+      description: 'Incluye chicharrón, camote frito y sarsa'),
+  Product(
+      name: 'Combo Cesarín',
+      price: 20,
+      category: 'Combos',
+      description:
+          'Tamal Cesarín, chicharrón, camote frito, sarsa, café y pan'),
+  Product(
+      name: 'Desayuno maleño',
+      price: 9,
+      category: 'Combos',
+      description: 'Tamal Cesarín, sarsa, pan y café'),
+  Product(
+      name: 'Combo 10 de 10',
+      price: 10,
+      category: 'Combos',
+      description: 'Pan con chicharrón, sarsa y café o infusión'),
+  Product(
+      name: 'Pan con chicharrón',
+      price: 8,
+      category: 'Panes',
+      description: 'Chicharrón, camote frito, pan y sarsa'),
+  Product(
+      name: 'Pan con salchicha',
+      price: 6,
+      category: 'Panes',
+      description: 'Salchicha, camote frito y pan'),
+  Product(
+      name: 'Pan con relleno',
+      price: 5,
+      category: 'Panes',
+      description: 'Relleno, pan y sarsa'),
   Product(name: 'Café', price: 2.50, category: 'Extras'),
   Product(name: 'Pan (2 unidades)', price: 1, category: 'Extras'),
   Product(name: 'Porción de camote', price: 5, category: 'Extras'),
