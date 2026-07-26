@@ -1,0 +1,38 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isBootstrapManager() {
+      return signedIn() && request.auth.token.email == 'alejandromartinbalcazar@gmail.com';
+    }
+    function isManager() {
+      return isBootstrapManager() || (signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'approved' && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'manager');
+    }
+    match /orders/{orderId} {
+      // Para el MVP. En producción, reemplazar por roles del documento users/{uid}
+      // y restringir el cierre a gerencia.
+      allow read, create: if signedIn();
+      allow update: if isManager() || (signedIn() && (resource.data.status == 'open' || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleteRequested', 'deleteRequestedBy', 'deleteRequestedAt', 'updatedAt'])));
+      allow delete: if isManager();
+    }
+    match /users/{userId} {
+      allow read: if signedIn();
+      // Un trabajador crea únicamente su solicitud pendiente. Gerencia decide el rol final.
+      allow create: if isBootstrapManager() || (signedIn() && request.auth.uid == userId && request.resource.data.status == 'pending' && request.resource.data.email == request.auth.token.email);
+      allow update: if isManager() || (signedIn() && request.auth.uid == userId && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fontSizeMode', 'updatedAt']));
+      allow delete: if isManager();
+    }
+    match /staffNames/{nameId} {
+      allow read, write: if request.auth != null;
+    }
+    match /customProducts/{productId} {
+      allow read, write: if request.auth != null;
+    }
+    match /appConfig/{configId} {
+      allow read: if signedIn();
+      allow create, update, delete: if isManager();
+    }
+  }
+}
