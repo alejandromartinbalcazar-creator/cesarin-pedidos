@@ -19,7 +19,7 @@ import 'open_url_stub.dart' if (dart.library.html) 'open_url_web.dart';
 final soles = NumberFormat.currency(locale: 'es_PE', symbol: 'S/ ', decimalDigits: 2);
 final dateTimeFormat = DateFormat('dd/MM · HH:mm', 'es_PE');
 final appTextScale = ValueNotifier<double>(1.15);
-const appVersion = 'v0.7.1 · 26 jul 2026';
+const appVersion = 'v0.7.2 · 26 jul 2026';
 const avatarOptions = ['🧔', '👨', '👨‍🍳', '👨‍💼', '👨‍🎓', '👩', '👩‍🍳'];
 
 Future<void> main() async {
@@ -1196,8 +1196,60 @@ class _OrderEditorState2 extends State<OrderEditor> {
     final sorted = [...products]..sort((a, b) => relevance(b.name, query).compareTo(relevance(a.name, query)));
     final sections = <String, List<Product>>{};
     for (final product in sorted) { (sections[product.category] ??= []).add(product); }
+    final locationLabel = table.text.trim().isEmpty ? 'Pedido' : table.text.trim();
+    final locationIcon = switch (locationLabel) {
+      'Para llevar' => Icons.shopping_bag,
+      'Delivery' => Icons.delivery_dining,
+      _ => Icons.table_restaurant,
+    };
+    final compactHeader = MediaQuery.sizeOf(context).width < 430;
     return Scaffold(
-      appBar: AppBar(title: Row(children: [Text(widget.orderId == null ? 'Nuevo pedido' : 'Editar pedido'), const Spacer(), Chip(avatar: const Icon(Icons.table_restaurant, size: 18), label: Text(table.text))]), actions: [PopupMenuButton<String>(tooltip: 'Más opciones', onSelected: (value) { if (value == 'schedule') scheduleOrder(); }, itemBuilder: (_) => const [PopupMenuItem(value: 'schedule', child: ListTile(leading: Icon(Icons.schedule), title: Text('Programar pedido')))])]),
+      appBar: AppBar(
+        title: Text(
+          widget.orderId == null ? 'Nuevo pedido' : 'Editar pedido',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        actions: [
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: compactHeader ? 122 : 168,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Chip(
+                avatar: Icon(locationIcon, size: 18),
+                label: Text(
+                  locationLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+            ),
+          ),
+          PopupMenuButton<String>(
+            tooltip: 'Más opciones',
+            icon: const Icon(
+              Icons.more_vert,
+              color: CesarinColors.cream,
+            ),
+            onSelected: (value) {
+              if (value == 'schedule') scheduleOrder();
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: 'schedule',
+                child: ListTile(
+                  leading: Icon(Icons.schedule),
+                  title: Text('Programar pedido'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
       bottomNavigationBar: SafeArea(child: Padding(padding: const EdgeInsets.all(12), child: FilledButton(onPressed: saving ? null : save, child: Text(saving ? 'Guardando...' : '${scheduledFor == null ? 'Guardar' : 'Programar'} · ${soles.format(total)}')))),
       body: ListView(padding: const EdgeInsets.all(12), children: [
         if (widget.initial != null) AuditLine(data: widget.initial!),
