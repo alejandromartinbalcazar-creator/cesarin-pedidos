@@ -24,7 +24,7 @@ final soles = NumberFormat.currency(locale: 'es_PE', symbol: 'S/ ', decimalDigit
 final dateTimeFormat = DateFormat('dd/MM · HH:mm', 'es_PE');
 final appTextScale = ValueNotifier<double>(1.15);
 final profilePhotoRefresh = ValueNotifier<int>(DateTime.now().millisecondsSinceEpoch);
-const appVersion = 'v0.7.7 · 26 jul 2026';
+const appVersion = 'v0.7.8 · 27 jul 2026';
 const avatarOptions = ['🧔', '👨', '👨‍🍳', '👨‍💼', '👨‍🎓', '👩', '👩‍🍳'];
 
 Future<void> main() async {
@@ -987,6 +987,7 @@ class OrderCard extends StatelessWidget {
     final items = data['items'] as List? ?? [];
     return Card(child: Padding(padding: const EdgeInsets.all(10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       ListTile(contentPadding: EdgeInsets.zero, leading: CircleAvatar(child: Icon(scheduledDate(data) == null ? Icons.table_restaurant : Icons.schedule)), title: Text('${orderLocation(data)} · ${soles.format((data['total'] as num? ?? 0).toDouble())}'), subtitle: Text(scheduledDate(data) == null ? 'Creó: ${creator(data)} · ${formatTimestamp(data['createdAt'])}' : 'Programado: ${DateFormat('dd/MM · HH:mm', 'es_PE').format(scheduledDate(data)!)}'), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OrderDetail(doc: doc, user: user))),),
+      if (orderSummaryLines(data).isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 8), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [for (final line in orderSummaryLines(data)) Padding(padding: const EdgeInsets.only(top: 3), child: Text(line, style: Theme.of(context).textTheme.bodyMedium))])),
       if (mode == OrderMode.kitchen) ...items.map((i) => Text('${i['quantity']} × ${i['name']}', style: Theme.of(context).textTheme.titleMedium)),
       OrderControls(id: doc.id, data: data, user: user),
     ])));
@@ -1030,12 +1031,14 @@ class OrderStart extends StatelessWidget {
   Future<void> choose(BuildContext context, String location, {bool needsContact = false}) async {
     String? customerName;
     String? customerAddress;
+    String? customerReference;
     if (needsContact) {
       final name = TextEditingController();
       final address = TextEditingController();
-      final accepted = await showDialog<bool>(context: context, builder: (dialog) => AlertDialog(title: Text(location), content: Column(mainAxisSize: MainAxisSize.min, children: [TextField(controller: name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Nombre (opcional)')), const SizedBox(height: 10), TextField(controller: address, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Dirección (opcional)'))]), actions: [TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancelar')), FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Continuar'))]));
-      if (accepted != true) { name.dispose(); address.dispose(); return; }
-      customerName = name.text.trim(); customerAddress = address.text.trim(); name.dispose(); address.dispose();
+      final reference = TextEditingController();
+      final accepted = await showDialog<bool>(context: context, builder: (dialog) => AlertDialog(title: Text(location), content: Column(mainAxisSize: MainAxisSize.min, children: [TextField(controller: name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Nombre (opcional)')), const SizedBox(height: 10), TextField(controller: address, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Dirección (opcional)')), const SizedBox(height: 10), TextField(controller: reference, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Referencia (opcional)', hintText: 'Ej.: puerta verde, frente al parque'))]), actions: [TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancelar')), FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Continuar'))]));
+      if (accepted != true) { name.dispose(); address.dispose(); reference.dispose(); return; }
+      customerName = name.text.trim(); customerAddress = address.text.trim(); customerReference = reference.text.trim(); name.dispose(); address.dispose(); reference.dispose();
     }
     if (!context.mounted) return;
     Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => OrderEditor(user: user, initialLocation: location, customerName: customerName, customerAddress: customerAddress)));
@@ -1050,6 +1053,7 @@ class OrderStart extends StatelessWidget {
   Future<void> choose(BuildContext context, String location, {bool needsContact = false}) async {
     String? customerName;
     String? customerAddress;
+    String? customerReference;
     if (needsContact) {
       final name = TextEditingController();
       final address = TextEditingController();
@@ -1103,15 +1107,17 @@ class OrderStart extends StatelessWidget {
   Future<void> choose(BuildContext context, String location, {bool needsContact = false}) async {
     String? customerName;
     String? customerAddress;
+    String? customerReference;
     if (needsContact) {
       final name = TextEditingController();
       final address = TextEditingController();
-      final accepted = await showDialog<bool>(context: context, builder: (dialog) => AlertDialog(title: Text(location), content: Column(mainAxisSize: MainAxisSize.min, children: [TextField(controller: name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Nombre (opcional)')), const SizedBox(height: 10), TextField(controller: address, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Dirección (opcional)'))]), actions: [TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancelar')), FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Continuar'))]));
-      if (accepted != true) { name.dispose(); address.dispose(); return; }
-      customerName = name.text.trim(); customerAddress = address.text.trim(); name.dispose(); address.dispose();
+      final reference = TextEditingController();
+      final accepted = await showDialog<bool>(context: context, builder: (dialog) => AlertDialog(title: Text(location), content: Column(mainAxisSize: MainAxisSize.min, children: [TextField(controller: name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Nombre (opcional)')), const SizedBox(height: 10), TextField(controller: address, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Dirección (opcional)')), const SizedBox(height: 10), TextField(controller: reference, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Referencia (opcional)', hintText: 'Ej.: puerta verde, frente al parque'))]), actions: [TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancelar')), FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Continuar'))]));
+      if (accepted != true) { name.dispose(); address.dispose(); reference.dispose(); return; }
+      customerName = name.text.trim(); customerAddress = address.text.trim(); customerReference = reference.text.trim(); name.dispose(); address.dispose(); reference.dispose();
     }
     if (!context.mounted) return;
-    final saved = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => OrderEditor(user: user, initialLocation: location, customerName: customerName, customerAddress: customerAddress)));
+    final saved = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => OrderEditor(user: user, initialLocation: location, customerName: customerName, customerAddress: customerAddress, customerReference: customerReference)));
     if (saved == true && context.mounted) Navigator.pop(context);
   }
   Widget tableChoice(BuildContext context, int table) => Semantics(
@@ -1228,7 +1234,7 @@ class OrderStart extends StatelessWidget {
   );
 }
 
-class OrderEditor extends StatefulWidget { const OrderEditor({super.key, required this.user, this.orderId, this.initial, this.initialLocation, this.customerName, this.customerAddress}); final AppUser user; final String? orderId; final Map<String, dynamic>? initial; final String? initialLocation; final String? customerName; final String? customerAddress; @override State<OrderEditor> createState() => _OrderEditorState2(); }
+class OrderEditor extends StatefulWidget { const OrderEditor({super.key, required this.user, this.orderId, this.initial, this.initialLocation, this.customerName, this.customerAddress, this.customerReference}); final AppUser user; final String? orderId; final Map<String, dynamic>? initial; final String? initialLocation; final String? customerName; final String? customerAddress; final String? customerReference; @override State<OrderEditor> createState() => _OrderEditorState2(); }
 class _OrderEditorState extends State<OrderEditor> with SingleTickerProviderStateMixin {
   late final TextEditingController table; late final TextEditingController notes; late final AnimationController tableAttention; final search = TextEditingController(); final Map<String, int> quantities = {}; final List<Product> customProducts = []; bool saving = false;
   @override void initState() { super.initState(); table = TextEditingController(text: widget.initialLocation ?? widget.initial?['tableLabel']?.toString() ?? widget.initial?['tableNumber']?.toString() ?? ''); table.addListener(_refreshTableAttention); tableAttention = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))..repeat(reverse: true); notes = TextEditingController(text: widget.initial?['notes']?.toString() ?? ''); for (final i in (widget.initial?['items'] as List? ?? [])) { final n = i['name'].toString(); quantities[n] = (i['quantity'] as num).toInt(); if (!catalog.any((p) => p.name == n)) customProducts.add(Product(name: n, price: (i['unitPrice'] as num).toDouble(), category: 'Personalizados')); } loadSharedProducts(); }
@@ -1359,6 +1365,7 @@ class _OrderEditorState2 extends State<OrderEditor> {
       'tableLabel': location,
       'customerName': widget.customerName ?? widget.initial?['customerName'],
       'customerAddress': widget.customerAddress ?? widget.initial?['customerAddress'],
+      'customerReference': widget.customerReference ?? widget.initial?['customerReference'],
       'waiterName': widget.initial?['waiterName'] ?? widget.user.name,
       'createdBy': widget.initial?['createdBy'] ?? widget.user.name,
       'createdByAvatar': widget.initial?['createdByAvatar'] ?? widget.user.avatar,
@@ -1637,6 +1644,9 @@ class OrderDetail extends StatelessWidget {
       body: ListView(padding: const EdgeInsets.all(14), children: [
         AuditLine(data: data),
         if (marked) const Padding(padding: EdgeInsets.only(top: 8), child: Chip(avatar: Icon(Icons.delete_outline, size: 18), label: Text('Marcado para borrar'))),
+        if (usesCustomerDetails(data)) Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(orderLocation(data), style: Theme.of(context).textTheme.titleMedium), const SizedBox(height: 6), Text('Nombre: ${readOrderText(data, 'customerName').isEmpty ? 'Sin registrar' : readOrderText(data, 'customerName')}'), Text('Dirección: ${readOrderText(data, 'customerAddress').isEmpty ? 'Sin registrar' : readOrderText(data, 'customerAddress')}'), Text('Referencia: ${readOrderText(data, 'customerReference').isEmpty ? 'Sin registrar' : readOrderText(data, 'customerReference')}')]))) ,
+        if (hasMissingCustomerDetails(data)) Padding(padding: const EdgeInsets.only(top: 8), child: OutlinedButton.icon(onPressed: () async { final saved = await completeMissingCustomerDetails(context, doc.id, data); if (saved && context.mounted) { Navigator.pop(context); snack(context, 'Datos del pedido guardados.'); } }, icon: const Icon(Icons.edit_location_alt_outlined), label: const Text('Completar datos del pedido'))),
+        if (readOrderText(data, 'notes').isNotEmpty) Card(color: CesarinColors.peach, child: ListTile(leading: const Icon(Icons.sticky_note_2_outlined), title: const Text('Notas para cocina'), subtitle: Text(readOrderText(data, 'notes')))),
         const Divider(),
         ...((data['items'] as List? ?? []).map((i) => ListTile(title: Text(i['name'].toString()), trailing: Text('${i['quantity']} × ${soles.format((i['unitPrice'] as num).toDouble())}')))),
         const SizedBox(height: 12),
@@ -1647,6 +1657,40 @@ class OrderDetail extends StatelessWidget {
     );
   }
 }
+
+Future<bool> completeMissingCustomerDetails(BuildContext context, String orderId, Map<String, dynamic> data) async {
+  final name = TextEditingController(text: readOrderText(data, 'customerName'));
+  final address = TextEditingController(text: readOrderText(data, 'customerAddress'));
+  final reference = TextEditingController(text: readOrderText(data, 'customerReference'));
+  final missingName = name.text.trim().isEmpty;
+  final missingAddress = address.text.trim().isEmpty;
+  final missingReference = reference.text.trim().isEmpty;
+  final saved = await showDialog<bool>(context: context, builder: (dialog) => AlertDialog(
+    title: const Text('Completar datos del pedido'),
+    content: Column(mainAxisSize: MainAxisSize.min, children: [
+      if (missingName) TextField(controller: name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Nombre (opcional)')),
+      if (missingName) const SizedBox(height: 10),
+      if (missingAddress) TextField(controller: address, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Dirección (opcional)')),
+      if (missingAddress) const SizedBox(height: 10),
+      if (missingReference) TextField(controller: reference, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Referencia (opcional)', hintText: 'Ej.: puerta verde, frente al parque')),
+    ]),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancelar')),
+      FilledButton(onPressed: () async {
+        await FirebaseFirestore.instance.collection('orders').doc(orderId).update({
+          if (missingName && name.text.trim().isNotEmpty) 'customerName': name.text.trim(),
+          if (missingAddress && address.text.trim().isNotEmpty) 'customerAddress': address.text.trim(),
+          if (missingReference && reference.text.trim().isNotEmpty) 'customerReference': reference.text.trim(),
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+        if (dialog.mounted) Navigator.pop(dialog, true);
+      }, child: const Text('Guardar')),
+    ],
+  ));
+  name.dispose(); address.dispose(); reference.dispose();
+  return saved == true;
+}
+
 class AuditLine extends StatelessWidget { const AuditLine({super.key, required this.data}); final Map<String, dynamic> data; @override Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Creó: ${creator(data)} · ${formatTimestamp(data['createdAt'])}'), if (data['chargedBy'] != null) Text('Cobró: ${collector(data)} · ${formatTimestamp(data['closedAt'])}'), if (data['reopenedBy'] != null) Text('Reabrió: ${firstName(data['reopenedBy'])} · ${formatTimestamp(data['reopenedAt'])}'), if (data['previousChargedBy'] != null) Text('Cobro anterior: ${firstName(data['previousChargedBy'])} · ${formatTimestamp(data['previousClosedAt'])}'), if (data['readyAt'] != null) Text('Pedido listo: ${formatTimestamp(data['readyAt'])}')]))); }
 
 class ManagerHome extends StatefulWidget { const ManagerHome({super.key, required this.user}); final AppUser user; @override State<ManagerHome> createState() => _ManagerHomeState2(); }
@@ -2090,6 +2134,23 @@ class SalesAnalysis { const SalesAnalysis(this.topProductLabel, this.topProducts
 Future<void> updateState(String id, String value) { final update = <String, dynamic>{'kitchenStatus': value, 'updatedAt': FieldValue.serverTimestamp()}; if (value == 'preparing') update['preparingAt'] = FieldValue.serverTimestamp(); if (value == 'ready') update['readyAt'] = FieldValue.serverTimestamp(); return FirebaseFirestore.instance.collection('orders').doc(id).update(update); }
 Future<void> paymentDialog(BuildContext context, String id, AppUser user) async { String payment = 'Efectivo'; await showDialog(context: context, builder: (dialog) => AlertDialog(title: const Text('Cerrar pedido'), content: DropdownButtonFormField<String>(initialValue: payment, items: const [DropdownMenuItem(value: 'Efectivo', child: Text('Efectivo')), DropdownMenuItem(value: 'Yape/Plin', child: Text('Yape / Plin')), DropdownMenuItem(value: 'Tarjeta', child: Text('Tarjeta'))], onChanged: (v) => payment = v ?? payment), actions: [TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('Cancelar')), FilledButton(onPressed: () async { await FirebaseFirestore.instance.collection('orders').doc(id).update({'status': 'closed', 'paymentMethod': payment, 'chargedBy': user.name, 'chargedByAvatar': user.avatar, 'closedAt': FieldValue.serverTimestamp(), 'updatedAt': FieldValue.serverTimestamp()}); if (dialog.mounted) Navigator.pop(dialog); }, child: const Text('Confirmar cobro'))])); }
 DateTime orderDisplayDate(Map<String, dynamic> data) => scheduledDate(data) ?? orderDate(data);
+bool usesCustomerDetails(Map<String, dynamic> data) => orderLocation(data) == 'Para llevar' || orderLocation(data) == 'Delivery';
+String readOrderText(Map<String, dynamic> data, String key) => data[key]?.toString().trim() ?? '';
+List<String> orderSummaryLines(Map<String, dynamic> data) {
+  final lines = <String>[];
+  if (usesCustomerDetails(data)) {
+    final name = readOrderText(data, 'customerName');
+    final address = readOrderText(data, 'customerAddress');
+    final reference = readOrderText(data, 'customerReference');
+    if (name.isNotEmpty) lines.add('Nombre: $name');
+    if (address.isNotEmpty) lines.add('Dirección: $address');
+    if (reference.isNotEmpty) lines.add('Referencia: $reference');
+  }
+  final notes = readOrderText(data, 'notes');
+  if (notes.isNotEmpty) lines.add('Notas cocina: $notes');
+  return lines;
+}
+bool hasMissingCustomerDetails(Map<String, dynamic> data) => usesCustomerDetails(data) && ['customerName', 'customerAddress', 'customerReference'].any((key) => readOrderText(data, key).isEmpty);
 String safeKey(String value) => value.toLowerCase().replaceAll(RegExp(r'[^a-z0-9áéíóúñü]+'), '_'); String creator(Map<String, dynamic> d) => '${d['createdByAvatar'] ?? ''} ${auditFirstName(d['createdBy'] ?? d['waiterName'])}'; String collector(Map<String, dynamic> d) => '${d['chargedByAvatar'] ?? ''} ${auditFirstName(d['chargedBy'])}'; String orderLocation(Map<String, dynamic> d) => (d['tableLabel'] ?? (d['tableNumber'] == null ? 'Sin ubicación' : 'Mesa ${d['tableNumber']}')).toString(); String formatTimestamp(dynamic v) => v is Timestamp ? dateTimeFormat.format(v.toDate()) : 'registrando...'; DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day); DateTime orderDate(Map<String, dynamic> d) => (d['createdAt'] as Timestamp?)?.toDate() ?? DateTime.fromMillisecondsSinceEpoch(0); bool sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day; int compareNewest(QueryDocumentSnapshot<Map<String, dynamic>> a, QueryDocumentSnapshot<Map<String, dynamic>> b) => orderDate(b.data()).compareTo(orderDate(a.data())); void snack(BuildContext c, String t) => ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(t)));
 String normalized(String text) { var x = text.toLowerCase().replaceAll('á', 'a').replaceAll('é', 'e').replaceAll('í', 'i').replaceAll('ó', 'o').replaceAll('ú', 'u').replaceAll('ñ', 'n'); return x.replaceAll(RegExp(r'[^a-z0-9 ]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim(); }
 String stem(String word) { if (word.endsWith('es') && word.length > 4) return word.substring(0, word.length - 2); if (word.endsWith('s') && word.length > 3) return word.substring(0, word.length - 1); return word; }
