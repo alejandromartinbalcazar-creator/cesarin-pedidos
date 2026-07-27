@@ -19,7 +19,8 @@ import 'open_url_stub.dart' if (dart.library.html) 'open_url_web.dart';
 final soles = NumberFormat.currency(locale: 'es_PE', symbol: 'S/ ', decimalDigits: 2);
 final dateTimeFormat = DateFormat('dd/MM · HH:mm', 'es_PE');
 final appTextScale = ValueNotifier<double>(1.15);
-const appVersion = 'v0.7.2 · 26 jul 2026';
+final profilePhotoRefresh = ValueNotifier<int>(DateTime.now().millisecondsSinceEpoch);
+const appVersion = 'v0.7.3 · 26 jul 2026';
 const avatarOptions = ['🧔', '👨', '👨‍🍳', '👨‍💼', '👨‍🎓', '👩', '👩‍🍳'];
 
 Future<void> main() async {
@@ -32,6 +33,55 @@ Future<void> main() async {
 
 const bootstrapManagerEmail = 'alejandromartinbalcazar@gmail.com';
 const sheetsUrl = 'https://docs.google.com/spreadsheets/d/1asP1lHkTWa24-RdbUDogZa82-qvco9A091DVP2p1AZ4/edit?gid=0#gid=0';
+
+String cacheBustedPhotoUrl(String photoUrl, int refresh) {
+  final uri = Uri.tryParse(photoUrl);
+  if (uri == null) return photoUrl;
+  return uri.replace(
+    queryParameters: {...uri.queryParameters, 'cesarin_refresh': '$refresh'},
+  ).toString();
+}
+
+Future<void> syncGoogleProfile(
+  User account, {
+  bool reload = true,
+  String? providerName,
+  String? providerPhotoUrl,
+}) async {
+  if (reload) await account.reload();
+  final freshAccount = FirebaseAuth.instance.currentUser ?? account;
+  final reference =
+      FirebaseFirestore.instance.collection('users').doc(freshAccount.uid);
+  final snapshot = await reference.get();
+  if (!snapshot.exists) return;
+
+  final current = snapshot.data()!;
+  final name = providerName?.trim().isNotEmpty == true
+      ? providerName!.trim()
+      : freshAccount.displayName?.trim();
+  final photoUrl = providerPhotoUrl?.trim().isNotEmpty == true
+      ? providerPhotoUrl!.trim()
+      : freshAccount.photoURL?.trim();
+  final email = freshAccount.email?.trim().toLowerCase();
+  final changes = <String, dynamic>{};
+
+  if (name != null && name.isNotEmpty && current['name'] != name) {
+    changes['name'] = name;
+  }
+  if (photoUrl != null &&
+      photoUrl.isNotEmpty &&
+      current['photoUrl'] != photoUrl) {
+    changes['photoUrl'] = photoUrl;
+  }
+  if (email != null && email.isNotEmpty && current['email'] != email) {
+    changes['email'] = email;
+  }
+  if (changes.isNotEmpty) {
+    changes['profileSyncedAt'] = FieldValue.serverTimestamp();
+    await reference.update(changes);
+  }
+  profilePhotoRefresh.value = DateTime.now().millisecondsSinceEpoch;
+}
 
 class LinkTarget { static const blank = '_blank'; }
 Widget Link({required Uri uri, Object? target, required Widget Function(BuildContext, VoidCallback?) builder}) {
@@ -118,7 +168,7 @@ class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
   @override
   Widget build(BuildContext context) => StreamBuilder<User?>(
-    stream: FirebaseAuth.instance.authStateChanges(),
+    stream: FirebaseAuth.instance.userChanges(),
     builder: (context, auth) {
       if (!auth.hasData) return const GoogleSignInScreen();
       final account = auth.data!;
@@ -133,11 +183,54 @@ class AuthGate extends StatelessWidget {
           if (appTextScale.value != desiredScale) WidgetsBinding.instance.addPostFrameCallback((_) { appTextScale.value = desiredScale; });
           final rawRoles = data['roles'] as List? ?? [data['role'] ?? 'waiter'];
           final user = AppUser(uid: account.uid, name: data['name']?.toString() ?? account.displayName ?? 'Usuario', roles: rawRoles.map((x) => x.toString()).toList(), photoUrl: data['photoUrl']?.toString());
-          return VersionMonitor(child: RoleHub(user: user));
+          return GoogleProfileSync(
+            account: account,
+            child: VersionMonitor(child: RoleHub(user: user)),
+          );
         },
       );
     },
   );
+}
+
+class GoogleProfileSync extends StatefulWidget {
+  const GoogleProfileSync({
+    super.key,
+    required this.account,
+    required this.child,
+  });
+  final User account;
+  final Widget child;
+
+  @override
+  State<GoogleProfileSync> createState() => _GoogleProfileSyncState();
+}
+
+class _GoogleProfileSyncState extends State<GoogleProfileSync> {
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_sync());
+  }
+
+  @override
+  void didUpdateWidget(covariant GoogleProfileSync oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.account.uid != widget.account.uid) {
+      unawaited(_sync());
+    }
+  }
+
+  Future<void> _sync() async {
+    try {
+      await syncGoogleProfile(widget.account);
+    } catch (_) {
+      // La sesión sigue siendo utilizable si Google no responde temporalmente.
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /*
@@ -359,10 +452,25 @@ class ProfileAvatar extends StatelessWidget {
   const ProfileAvatar({super.key, this.photoUrl, this.radius = 16});
   final String? photoUrl;
   final double radius;
-  @override Widget build(BuildContext context) => CircleAvatar(
-    radius: radius,
-    backgroundColor: Colors.white,
-    child: ClipOval(child: photoUrl != null && photoUrl!.isNotEmpty ? Image.network(photoUrl!, width: radius * 2, height: radius * 2, fit: BoxFit.contain, errorBuilder: (_, __, ___) => Icon(Icons.person, size: radius)) : Icon(Icons.person, size: radius)),
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+    valueListenable: profilePhotoRefresh,
+    builder: (context, refresh, _) => CircleAvatar(
+      radius: radius,
+      backgroundColor: Colors.white,
+      child: ClipOval(
+        child: photoUrl != null && photoUrl!.isNotEmpty
+            ? Image.network(
+                cacheBustedPhotoUrl(photoUrl!, refresh),
+                width: radius * 2,
+                height: radius * 2,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) =>
+                    Icon(Icons.person, size: radius),
+              )
+            : Icon(Icons.person, size: radius),
+      ),
+    ),
   );
 }
 class UserTitle extends StatelessWidget {
@@ -465,10 +573,7 @@ class RoleHub extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           leadingWidth: 60,
-          leading: Padding(
-            padding: const EdgeInsets.all(10),
-            child: ProfileAvatar(photoUrl: user.photoUrl, radius: 20),
-          ),
+          leading: ProfileMenuButton(user: user),
           title: const Text('Cesarín'),
           actions: [
             TextSizeButton(user: user),
@@ -615,6 +720,87 @@ class RoleCard extends StatelessWidget {
         ),
       ),
     ),
+  );
+}
+
+class ProfileMenuButton extends StatefulWidget {
+  const ProfileMenuButton({super.key, required this.user});
+  final AppUser user;
+
+  @override
+  State<ProfileMenuButton> createState() => _ProfileMenuButtonState();
+}
+
+class _ProfileMenuButtonState extends State<ProfileMenuButton> {
+  bool refreshing = false;
+
+  Future<void> refreshFromGoogle() async {
+    if (refreshing) return;
+    setState(() => refreshing = true);
+    try {
+      final account = FirebaseAuth.instance.currentUser;
+      if (account == null) throw StateError('No hay una sesión activa.');
+      final credential =
+          await account.reauthenticateWithPopup(GoogleAuthProvider());
+      final provider = credential.additionalUserInfo?.profile;
+      await syncGoogleProfile(
+        credential.user ?? account,
+        providerName: provider?['name']?.toString(),
+        providerPhotoUrl: provider?['picture']?.toString(),
+      );
+      if (mounted) snack(context, 'Foto y nombre actualizados desde Google.');
+    } catch (error) {
+      if (mounted) {
+        snack(context, 'No se pudo actualizar el perfil de Google: $error');
+      }
+    } finally {
+      if (mounted) setState(() => refreshing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<String>(
+    tooltip: 'Perfil de ${firstName(widget.user.name)}',
+    padding: EdgeInsets.zero,
+    icon: refreshing
+        ? const SizedBox(
+            width: 24,
+            height: 24,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        : ProfileAvatar(photoUrl: widget.user.photoUrl, radius: 20),
+    onSelected: (value) {
+      if (value == 'refresh') unawaited(refreshFromGoogle());
+      if (value == 'logout') unawaited(FirebaseAuth.instance.signOut());
+    },
+    itemBuilder: (_) => [
+      PopupMenuItem(
+        enabled: false,
+        child: ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: ProfileAvatar(photoUrl: widget.user.photoUrl, radius: 20),
+          title: Text(firstName(widget.user.name)),
+          subtitle: const Text('Cuenta de Google'),
+        ),
+      ),
+      const PopupMenuDivider(),
+      const PopupMenuItem(
+        value: 'refresh',
+        child: ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(Icons.refresh),
+          title: Text('Actualizar foto de Google'),
+        ),
+      ),
+      const PopupMenuItem(
+        value: 'logout',
+        child: ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(Icons.logout),
+          title: Text('Cerrar sesión'),
+        ),
+      ),
+    ],
   );
 }
 
