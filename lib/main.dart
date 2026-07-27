@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
@@ -20,7 +21,7 @@ final soles = NumberFormat.currency(locale: 'es_PE', symbol: 'S/ ', decimalDigit
 final dateTimeFormat = DateFormat('dd/MM · HH:mm', 'es_PE');
 final appTextScale = ValueNotifier<double>(1.15);
 final profilePhotoRefresh = ValueNotifier<int>(DateTime.now().millisecondsSinceEpoch);
-const appVersion = 'v0.7.3 · 26 jul 2026';
+const appVersion = 'v0.7.4 · 26 jul 2026';
 const avatarOptions = ['🧔', '👨', '👨‍🍳', '👨‍💼', '👨‍🎓', '👩', '👩‍🍳'];
 
 Future<void> main() async {
@@ -1462,11 +1463,50 @@ class ProductStepper extends StatelessWidget { const ProductStepper({super.key, 
 class OrderDetail extends StatelessWidget { const OrderDetail({super.key, required this.doc, required this.user}); final QueryDocumentSnapshot<Map<String, dynamic>> doc; final AppUser user; @override Widget build(BuildContext context) { final data = doc.data(); return Scaffold(appBar: AppBar(title: Text(orderLocation(data))), body: ListView(padding: const EdgeInsets.all(14), children: [AuditLine(data: data), const Divider(), ...((data['items'] as List? ?? []).map((i) => ListTile(title: Text(i['name'].toString()), trailing: Text('${i['quantity']} × ${soles.format((i['unitPrice'] as num).toDouble())}')))), const SizedBox(height: 12), Text('Total: ${soles.format((data['total'] as num).toDouble())}', style: Theme.of(context).textTheme.titleLarge), const SizedBox(height: 12), OrderControls(id: doc.id, data: data, user: user)])); } }
 */
 */
-class ProductStepper extends StatelessWidget {
+class ProductStepper extends StatefulWidget {
   const ProductStepper({super.key, required this.product, required this.quantity, required this.onQuantityChanged});
   final Product product;
   final int quantity;
   final ValueChanged<int> onQuantityChanged;
+
+  @override
+  State<ProductStepper> createState() => _ProductStepperState();
+}
+
+class _ProductStepperState extends State<ProductStepper> {
+  late final TextEditingController quantityController;
+
+  @override
+  void initState() {
+    super.initState();
+    quantityController = TextEditingController(text: '${widget.quantity}');
+  }
+
+  @override
+  void didUpdateWidget(covariant ProductStepper oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final expected = '${widget.quantity}';
+    if (quantityController.text != expected) {
+      quantityController.value = TextEditingValue(
+        text: expected,
+        selection: TextSelection.collapsed(offset: expected.length),
+      );
+    }
+  }
+
+  void commitQuantity(String rawValue) {
+    final parsed = int.tryParse(rawValue);
+    if (parsed != null && parsed >= 0 && parsed != widget.quantity) {
+      widget.onQuantityChanged(parsed);
+    }
+  }
+
+  @override
+  void dispose() {
+    quantityController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) => Card(
     child: Padding(
@@ -1478,7 +1518,7 @@ class ProductStepper extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                product.name,
+                widget.product.name,
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(
                   fontSize: 19,
                   fontWeight: FontWeight.w800,
@@ -1487,7 +1527,7 @@ class ProductStepper extends StatelessWidget {
               ),
               const SizedBox(height: CesarinSpacing.xxs),
               Text(
-                soles.format(product.price),
+                soles.format(widget.product.price),
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                   fontWeight: FontWeight.w700,
                   color: CesarinColors.terracotta,
@@ -1499,29 +1539,30 @@ class ProductStepper extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               IconButton(
-                tooltip: 'Quitar ${product.name}',
+                tooltip: 'Quitar ${widget.product.name}',
                 iconSize: 36,
                 style: IconButton.styleFrom(
                   minimumSize: const Size(52, 52),
                   backgroundColor: CesarinColors.peach,
                 ),
-                onPressed: quantity == 0
+                onPressed: widget.quantity == 0
                     ? null
-                    : () => onQuantityChanged(quantity - 1),
+                    : () => widget.onQuantityChanged(widget.quantity - 1),
                 icon: const Icon(Icons.remove),
               ),
               const SizedBox(width: CesarinSpacing.xs),
               SizedBox(
                 width: 72,
                 child: TextFormField(
-                  key: ValueKey('${product.name}-$quantity'),
-                  initialValue: '$quantity',
+                  key: ValueKey(widget.product.name),
+                  controller: quantityController,
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
                   keyboardType: TextInputType.number,
                   textInputAction: TextInputAction.done,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   decoration: const InputDecoration(
                     isDense: true,
                     contentPadding: EdgeInsets.symmetric(
@@ -1529,21 +1570,25 @@ class ProductStepper extends StatelessWidget {
                       horizontal: 6,
                     ),
                   ),
-                  onFieldSubmitted: (value) => onQuantityChanged(
-                    int.tryParse(value) ?? quantity,
-                  ),
+                  onChanged: commitQuantity,
+                  onFieldSubmitted: commitQuantity,
+                  onTapOutside: (_) {
+                    commitQuantity(quantityController.text);
+                    FocusManager.instance.primaryFocus?.unfocus();
+                  },
                 ),
               ),
               const SizedBox(width: CesarinSpacing.xs),
               IconButton(
-                tooltip: 'Agregar ${product.name}',
+                tooltip: 'Agregar ${widget.product.name}',
                 iconSize: 36,
                 style: IconButton.styleFrom(
                   minimumSize: const Size(52, 52),
                   backgroundColor: CesarinColors.gold,
                   foregroundColor: CesarinColors.espresso,
                 ),
-                onPressed: () => onQuantityChanged(quantity + 1),
+                onPressed: () =>
+                    widget.onQuantityChanged(widget.quantity + 1),
                 icon: const Icon(Icons.add),
               ),
             ],
