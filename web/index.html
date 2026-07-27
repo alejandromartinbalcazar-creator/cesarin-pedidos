@@ -31,6 +31,40 @@
 
   <title>Cesarín Pedidos</title>
   <link rel="manifest" href="manifest.json">
+  <script>
+    // CanvasKit puede perder su contexto gráfico al volver desde el inicio del celular.
+    // Solo recargamos si el navegador confirma que ese contexto se perdió.
+    (() => {
+      let recovering = false;
+      const recover = () => {
+        if (recovering) return;
+        recovering = true;
+        window.setTimeout(() => window.location.reload(), 120);
+      };
+      const contextIsLost = () => {
+        const canvas = document.querySelector('flt-glass-pane canvas, canvas');
+        if (!canvas) return false;
+        const context = canvas.getContext('webgl2') || canvas.getContext('webgl');
+        return Boolean(context && context.isContextLost && context.isContextLost());
+      };
+      const bindCanvas = (canvas) => {
+        if (canvas.dataset.cesarinRecovery) return;
+        canvas.dataset.cesarinRecovery = 'true';
+        canvas.addEventListener('webglcontextlost', (event) => {
+          event.preventDefault();
+          recover();
+        });
+      };
+      const watchCanvases = () => document.querySelectorAll('canvas').forEach(bindCanvas);
+      new MutationObserver(watchCanvases).observe(document.documentElement, {childList: true, subtree: true});
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) window.setTimeout(() => {
+          watchCanvases();
+          if (contextIsLost()) recover();
+        }, 250);
+      });
+    })();
+  </script>
 </head>
 <body>
   <!--

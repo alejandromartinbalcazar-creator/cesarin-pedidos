@@ -11,7 +11,6 @@ import 'package:intl/intl.dart';
 import 'package:http/http.dart' as http;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
 
 import 'catalog.dart';
 import 'design_system.dart';
@@ -25,7 +24,7 @@ final soles = NumberFormat.currency(locale: 'es_PE', symbol: 'S/ ', decimalDigit
 final dateTimeFormat = DateFormat('dd/MM · HH:mm', 'es_PE');
 final appTextScale = ValueNotifier<double>(1.15);
 final profilePhotoRefresh = ValueNotifier<int>(DateTime.now().millisecondsSinceEpoch);
-const appVersion = 'v0.7.6 · 26 jul 2026';
+const appVersion = 'v0.7.7 · 26 jul 2026';
 const avatarOptions = ['🧔', '👨', '👨‍🍳', '👨‍💼', '👨‍🎓', '👩', '👩‍🍳'];
 
 Future<void> main() async {
@@ -1899,13 +1898,34 @@ class ReceiptPdfPage extends StatefulWidget {
 
 class _ReceiptPdfPageState extends State<ReceiptPdfPage> {
   bool busy = false;
+  Uint8List? pdfBytes;
+  String? pdfError;
 
-  Future<Uint8List> createPdf() => buildCustomerReceiptPdf(widget.orderId, widget.data);
+  @override
+  void initState() {
+    super.initState();
+    preparePdf();
+  }
+
+  Future<void> preparePdf() async {
+    try {
+      final result = await buildCustomerReceiptPdf(widget.orderId, widget.data);
+      if (mounted) setState(() => pdfBytes = result);
+    } catch (error) {
+      if (mounted) setState(() => pdfError = '$error');
+    }
+  }
 
   Future<void> sharePdf() async {
+    final bytes = pdfBytes;
+    if (bytes == null) {
+      snack(context, pdfError == null ? 'El comprobante se está preparando.' : 'No se pudo preparar el comprobante.');
+      return;
+    }
     setState(() => busy = true);
     try {
-      await Printing.sharePdf(bytes: await createPdf(), filename: customerReceiptFileName(widget.orderId));
+      final shared = await sharePdfBytes(bytes, customerReceiptFileName(widget.orderId));
+      if (!shared && mounted) snack(context, 'Este navegador no permite adjuntar archivos. Descarga el PDF y compártelo desde Archivos.');
     } catch (error) {
       if (mounted) snack(context, 'No se pudo compartir el comprobante: $error');
     } finally {
@@ -1914,12 +1934,15 @@ class _ReceiptPdfPageState extends State<ReceiptPdfPage> {
   }
 
   Future<void> downloadPdf() async {
+    final bytes = pdfBytes;
+    if (bytes == null) {
+      snack(context, pdfError == null ? 'El comprobante se está preparando.' : 'No se pudo preparar el comprobante.');
+      return;
+    }
     setState(() => busy = true);
     try {
-      final bytes = await createPdf();
       final downloaded = await downloadPdfBytes(bytes, customerReceiptFileName(widget.orderId));
-      if (!downloaded) await Printing.sharePdf(bytes: bytes, filename: customerReceiptFileName(widget.orderId));
-      if (mounted) snack(context, 'Comprobante listo para descargar.');
+      if (mounted) snack(context, downloaded ? 'Comprobante listo para descargar.' : 'No se pudo descargar el comprobante en este dispositivo.');
     } catch (error) {
       if (mounted) snack(context, 'No se pudo descargar el comprobante: $error');
     } finally {
@@ -1931,8 +1954,6 @@ class _ReceiptPdfPageState extends State<ReceiptPdfPage> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Comprobante para compartir')),
         body: ListView(padding: const EdgeInsets.all(CesarinSpacing.md), children: [
-          const Card(color: CesarinColors.peach, child: ListTile(leading: Icon(Icons.privacy_tip_outlined), title: Text('Comprobante para el comensal'), subtitle: Text('Incluye productos y total. No muestra información interna del equipo.'))),
-          const SizedBox(height: CesarinSpacing.md),
           Card(child: Padding(padding: const EdgeInsets.all(CesarinSpacing.lg), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [const CircleAvatar(backgroundColor: CesarinColors.gold, foregroundColor: CesarinColors.espresso, radius: 25, child: Icon(Icons.restaurant_menu, size: 28)), const SizedBox(width: CesarinSpacing.sm), Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Cesarín', style: Theme.of(context).textTheme.headlineSmall), const Text('Tamales y chicharrones')])]),
             const Divider(height: CesarinSpacing.xl),
@@ -1945,9 +1966,9 @@ class _ReceiptPdfPageState extends State<ReceiptPdfPage> {
             const Center(child: Text('Muchas gracias por su visita', textAlign: TextAlign.center)),
           ]))),
           const SizedBox(height: CesarinSpacing.md),
-          FilledButton.icon(onPressed: busy ? null : sharePdf, icon: const Icon(Icons.share), label: Text(busy ? 'Preparando comprobante...' : 'Compartir PDF')),
+          FilledButton.icon(onPressed: busy || pdfBytes == null ? null : sharePdf, icon: const Icon(Icons.share), label: Text(busy ? 'Abriendo opciones...' : pdfBytes == null ? 'Preparando comprobante...' : 'Compartir PDF')),
           const SizedBox(height: CesarinSpacing.sm),
-          OutlinedButton.icon(onPressed: busy ? null : downloadPdf, icon: const Icon(Icons.download_outlined), label: const Text('Descargar PDF')),
+          OutlinedButton.icon(onPressed: busy || pdfBytes == null ? null : downloadPdf, icon: const Icon(Icons.download_outlined), label: const Text('Descargar PDF')),
         ]),
       );
 }
