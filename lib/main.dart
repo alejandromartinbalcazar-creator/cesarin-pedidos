@@ -19,12 +19,13 @@ import 'firebase_options.dart';
 import 'reload_stub.dart' if (dart.library.html) 'reload_web.dart';
 import 'kitchen_sound_stub.dart' if (dart.library.html) 'kitchen_sound_web.dart';
 import 'open_url_stub.dart' if (dart.library.html) 'open_url_web.dart';
+import 'pdf_download_stub.dart' if (dart.library.html) 'pdf_download_web.dart';
 
 final soles = NumberFormat.currency(locale: 'es_PE', symbol: 'S/ ', decimalDigits: 2);
 final dateTimeFormat = DateFormat('dd/MM · HH:mm', 'es_PE');
 final appTextScale = ValueNotifier<double>(1.15);
 final profilePhotoRefresh = ValueNotifier<int>(DateTime.now().millisecondsSinceEpoch);
-const appVersion = 'v0.7.5 · 26 jul 2026';
+const appVersion = 'v0.7.6 · 26 jul 2026';
 const avatarOptions = ['🧔', '👨', '👨‍🍳', '👨‍💼', '👨‍🎓', '👩', '👩‍🍳'];
 
 Future<void> main() async {
@@ -1886,39 +1887,68 @@ Future<void> confirmOrderDelete(BuildContext context, String id) async {
   final accepted = await showDialog<bool>(context: context, builder: (dialog) => AlertDialog(title: const Text('¿Borrar pedido?'), content: const Text('Esta acción elimina el pedido de forma definitiva.'), actions: [TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancelar')), FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Borrar'))]));
   if (accepted == true) { await FirebaseFirestore.instance.collection('orders').doc(id).delete(); if (context.mounted) { Navigator.pop(context); snack(context, 'Pedido eliminado.'); } }
 }
-class ReceiptPdfPage extends StatelessWidget {
+class ReceiptPdfPage extends StatefulWidget {
   const ReceiptPdfPage({super.key, required this.orderId, required this.data});
 
   final String orderId;
   final Map<String, dynamic> data;
 
   @override
+  State<ReceiptPdfPage> createState() => _ReceiptPdfPageState();
+}
+
+class _ReceiptPdfPageState extends State<ReceiptPdfPage> {
+  bool busy = false;
+
+  Future<Uint8List> createPdf() => buildCustomerReceiptPdf(widget.orderId, widget.data);
+
+  Future<void> sharePdf() async {
+    setState(() => busy = true);
+    try {
+      await Printing.sharePdf(bytes: await createPdf(), filename: customerReceiptFileName(widget.orderId));
+    } catch (error) {
+      if (mounted) snack(context, 'No se pudo compartir el comprobante: $error');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> downloadPdf() async {
+    setState(() => busy = true);
+    try {
+      final bytes = await createPdf();
+      final downloaded = await downloadPdfBytes(bytes, customerReceiptFileName(widget.orderId));
+      if (!downloaded) await Printing.sharePdf(bytes: bytes, filename: customerReceiptFileName(widget.orderId));
+      if (mounted) snack(context, 'Comprobante listo para descargar.');
+    } catch (error) {
+      if (mounted) snack(context, 'No se pudo descargar el comprobante: $error');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Comprobante para compartir')),
-        body: Column(
-          children: [
-            Card(
-              color: CesarinColors.peach,
-              margin: const EdgeInsets.all(CesarinSpacing.sm),
-              child: const ListTile(
-                leading: Icon(Icons.privacy_tip_outlined),
-                title: Text('Comprobante para el comensal'),
-                subtitle: Text('Incluye productos y total. No muestra información interna del equipo.'),
-              ),
-            ),
-            Expanded(
-              child: PdfPreview(
-                build: (_) => buildCustomerReceiptPdf(orderId, data),
-                pdfFileName: customerReceiptFileName(orderId),
-                allowPrinting: false,
-                allowSharing: true,
-                canChangePageFormat: false,
-                canChangeOrientation: false,
-                initialPageFormat: PdfPageFormat.a5,
-              ),
-            ),
-          ],
-        ),
+        body: ListView(padding: const EdgeInsets.all(CesarinSpacing.md), children: [
+          const Card(color: CesarinColors.peach, child: ListTile(leading: Icon(Icons.privacy_tip_outlined), title: Text('Comprobante para el comensal'), subtitle: Text('Incluye productos y total. No muestra información interna del equipo.'))),
+          const SizedBox(height: CesarinSpacing.md),
+          Card(child: Padding(padding: const EdgeInsets.all(CesarinSpacing.lg), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [const CircleAvatar(backgroundColor: CesarinColors.gold, foregroundColor: CesarinColors.espresso, radius: 25, child: Icon(Icons.restaurant_menu, size: 28)), const SizedBox(width: CesarinSpacing.sm), Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Cesarín', style: Theme.of(context).textTheme.headlineSmall), const Text('Tamales y chicharrones')])]),
+            const Divider(height: CesarinSpacing.xl),
+            Text('Detalle de productos', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: CesarinSpacing.xs),
+            ...((widget.data['items'] as List? ?? []).map((raw) { final item = raw is Map ? raw : <String, dynamic>{}; final quantity = (item['quantity'] as num? ?? 0).toInt(); final unitPrice = (item['unitPrice'] as num? ?? 0).toDouble(); return ListTile(contentPadding: EdgeInsets.zero, leading: CircleAvatar(radius: 15, backgroundColor: CesarinColors.peach, child: Text('$quantity')), title: Text(item['name']?.toString() ?? 'Producto'), trailing: Text(receiptMoney(unitPrice * quantity))); })),
+            const Divider(),
+            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Total', style: Theme.of(context).textTheme.titleLarge), Text(receiptMoney(widget.data['total']), style: Theme.of(context).textTheme.titleLarge?.copyWith(color: CesarinColors.terracotta))]),
+            const SizedBox(height: CesarinSpacing.lg),
+            const Center(child: Text('Muchas gracias por su visita', textAlign: TextAlign.center)),
+          ]))),
+          const SizedBox(height: CesarinSpacing.md),
+          FilledButton.icon(onPressed: busy ? null : sharePdf, icon: const Icon(Icons.share), label: Text(busy ? 'Preparando comprobante...' : 'Compartir PDF')),
+          const SizedBox(height: CesarinSpacing.sm),
+          OutlinedButton.icon(onPressed: busy ? null : downloadPdf, icon: const Icon(Icons.download_outlined), label: const Text('Descargar PDF')),
+        ]),
       );
 }
 
@@ -1934,8 +1964,6 @@ Future<Uint8List> buildCustomerReceiptPdf(
   Map<String, dynamic> data,
 ) async {
   final document = pw.Document();
-  final logoData = await rootBundle.load('web/icons/Icon-512.png');
-  final logo = pw.MemoryImage(logoData.buffer.asUint8List());
   final closedAt = (data['closedAt'] as Timestamp?)?.toDate();
   final numberLength = orderId.length < 6 ? orderId.length : 6;
   final receiptNumber = orderId.substring(0, numberLength).toUpperCase();
@@ -1978,10 +2006,15 @@ Future<Uint8List> buildCustomerReceiptPdf(
         children: [
           pw.Row(
             children: [
-              pw.ClipRRect(
-                horizontalRadius: 14,
-                verticalRadius: 14,
-                child: pw.Image(logo, width: 56, height: 56, fit: pw.BoxFit.cover),
+              pw.Container(
+                width: 56,
+                height: 56,
+                alignment: pw.Alignment.center,
+                decoration: pw.BoxDecoration(
+                  color: PdfColor.fromInt(0xFFFFB321),
+                  borderRadius: pw.BorderRadius.circular(28),
+                ),
+                child: pw.Text('C', style: pw.TextStyle(fontSize: 30, fontWeight: pw.FontWeight.bold, color: PdfColor.fromInt(0xFF32170F))),
               ),
               pw.SizedBox(width: 12),
               pw.Expanded(
