@@ -19,7 +19,7 @@ import 'open_url_stub.dart' if (dart.library.html) 'open_url_web.dart';
 final soles = NumberFormat.currency(locale: 'es_PE', symbol: 'S/ ', decimalDigits: 2);
 final dateTimeFormat = DateFormat('dd/MM · HH:mm', 'es_PE');
 final appTextScale = ValueNotifier<double>(1.15);
-const appVersion = 'v0.7.0 · 26 jul 2026';
+const appVersion = 'v0.7.1 · 26 jul 2026';
 const avatarOptions = ['🧔', '👨', '👨‍🍳', '👨‍💼', '👨‍🎓', '👩', '👩‍🍳'];
 
 Future<void> main() async {
@@ -318,7 +318,11 @@ class _RoleRequestScreenState extends State<RoleRequestScreen> {
           const Spacer(),
           ProfileAvatar(photoUrl: widget.account.photoURL, radius: 38),
           const SizedBox(height: 14),
-          Text('Hola, ${widget.account.displayName ?? 'usuario'}', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall),
+          Text(
+            'Hola, ${firstName(widget.account.displayName)}',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
           const SizedBox(height: 10),
           Text(manager ? 'Esta cuenta será configurada como Gerencia inicial.' : 'Solicita el rol con el que trabajarás. Gerencia deberá aprobarlo antes de ingresar.', textAlign: TextAlign.center),
           if (!manager) ...[
@@ -365,8 +369,32 @@ class UserTitle extends StatelessWidget {
   const UserTitle({super.key, required this.user, required this.label});
   final AppUser user;
   final String label;
-  @override Widget build(BuildContext context) => Row(children: [ProfileAvatar(photoUrl: user.photoUrl, radius: 15), const SizedBox(width: 8), Expanded(child: Text('$label: ${user.name}', overflow: TextOverflow.ellipsis))]);
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      ProfileAvatar(photoUrl: user.photoUrl, radius: 15),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(
+          '$label: ${firstName(user.name)}',
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+    ],
+  );
 }
+String firstName(dynamic value) {
+  final name = value?.toString().trim() ?? '';
+  if (name.isEmpty) return 'Usuario';
+  return name.split(RegExp(r'\s+')).first;
+}
+
+String auditFirstName(dynamic value) {
+  final name = value?.toString().trim() ?? '';
+  if (name.isEmpty || name == 'Sin dato') return 'Sin dato';
+  return firstName(name);
+}
+
 String roleLabel(dynamic role) => switch (role) { 'kitchen' => 'Cocina', 'manager' => 'Gerencia', _ => 'Mesero' };
 
 class RoleHub extends StatelessWidget {
@@ -436,7 +464,12 @@ class RoleHub extends StatelessWidget {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: UserTitle(user: user, label: 'Hola'),
+          leadingWidth: 60,
+          leading: Padding(
+            padding: const EdgeInsets.all(10),
+            child: ProfileAvatar(photoUrl: user.photoUrl, radius: 20),
+          ),
+          title: const Text('Cesarín'),
           actions: [
             TextSizeButton(user: user),
             ScheduledOrdersBell(user: user),
@@ -459,43 +492,42 @@ class RoleHub extends StatelessWidget {
                   padding: padding,
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(CesarinSpacing.lg),
+                      padding: const EdgeInsets.all(CesarinSpacing.md),
                       decoration: BoxDecoration(
                         color: CesarinColors.peach,
                         borderRadius: BorderRadius.circular(
-                          CesarinRadius.featured,
+                          CesarinRadius.card,
                         ),
                         border: Border.all(color: CesarinColors.outline),
                       ),
                       child: Row(
                         children: [
                           Container(
-                            width: 62,
-                            height: 62,
+                            width: 48,
+                            height: 48,
                             decoration: const BoxDecoration(
                               color: CesarinColors.gold,
                               shape: BoxShape.circle,
                             ),
                             child: const Icon(
                               Icons.restaurant_menu,
-                              size: 32,
+                              size: 27,
                               color: CesarinColors.espresso,
                             ),
                           ),
-                          const SizedBox(width: CesarinSpacing.md),
+                          const SizedBox(width: CesarinSpacing.sm),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
                                   '¿Qué deseas hacer?',
-                                  style: Theme.of(
-                                    context,
-                                  ).textTheme.headlineSmall,
+                                  style: Theme.of(context).textTheme.titleLarge,
                                 ),
                                 const SizedBox(height: CesarinSpacing.xxs),
-                                const Text(
-                                  'Elige una vista disponible para ti.',
+                                Text(
+                                  '${firstName(user.name)}, elige una de tus vistas.',
+                                  style: Theme.of(context).textTheme.bodyMedium,
                                 ),
                               ],
                             ),
@@ -1329,7 +1361,7 @@ class OrderDetail extends StatelessWidget {
     );
   }
 }
-class AuditLine extends StatelessWidget { const AuditLine({super.key, required this.data}); final Map<String, dynamic> data; @override Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Creó: ${creator(data)} · ${formatTimestamp(data['createdAt'])}'), if (data['chargedBy'] != null) Text('Cobró: ${collector(data)} · ${formatTimestamp(data['closedAt'])}'), if (data['reopenedBy'] != null) Text('Reabrió: ${data['reopenedBy']} · ${formatTimestamp(data['reopenedAt'])}'), if (data['previousChargedBy'] != null) Text('Cobro anterior: ${data['previousChargedBy']} · ${formatTimestamp(data['previousClosedAt'])}'), if (data['readyAt'] != null) Text('Pedido listo: ${formatTimestamp(data['readyAt'])}')]))); }
+class AuditLine extends StatelessWidget { const AuditLine({super.key, required this.data}); final Map<String, dynamic> data; @override Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Creó: ${creator(data)} · ${formatTimestamp(data['createdAt'])}'), if (data['chargedBy'] != null) Text('Cobró: ${collector(data)} · ${formatTimestamp(data['closedAt'])}'), if (data['reopenedBy'] != null) Text('Reabrió: ${firstName(data['reopenedBy'])} · ${formatTimestamp(data['reopenedAt'])}'), if (data['previousChargedBy'] != null) Text('Cobro anterior: ${firstName(data['previousChargedBy'])} · ${formatTimestamp(data['previousClosedAt'])}'), if (data['readyAt'] != null) Text('Pedido listo: ${formatTimestamp(data['readyAt'])}')]))); }
 
 class ManagerHome extends StatefulWidget { const ManagerHome({super.key, required this.user}); final AppUser user; @override State<ManagerHome> createState() => _ManagerHomeState2(); }
 class _ManagerHomeState extends State<ManagerHome> { DateTime day = dateOnly(DateTime.now()); Future<void> pickDay() async { final picked = await showDatePicker(context: context, firstDate: DateTime(2024), lastDate: DateTime.now(), initialDate: day); if (picked != null) setState(() => day = dateOnly(picked)); } @override Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: UserTitle(user: widget.user, label: 'Gerencia'), actions: [Link(uri: Uri.parse(sheetsUrl), target: LinkTarget.blank, builder: (context, followLink) => IconButton(tooltip: 'Abrir análisis en Google Sheets', onPressed: followLink, icon: const Icon(Icons.table_chart))), IconButton(tooltip: 'Solicitudes de acceso', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ApprovalScreen())), icon: const Icon(Icons.manage_accounts)), IconButton(onPressed: pickDay, icon: const Icon(Icons.calendar_month)), IconButton(onPressed: () => FirebaseAuth.instance.signOut(), icon: const Icon(Icons.logout))]), body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(stream: FirebaseFirestore.instance.collection('orders').snapshots(), builder: (context, snapshot) { if (snapshot.hasError) return ErrorView(error: snapshot.error); if (!snapshot.hasData) return const Center(child: CircularProgressIndicator()); final docs = snapshot.data!.docs.where((d) => sameDay(orderDate(d.data()), day)).toList()..sort(compareNewest); final closed = docs.where((d) => d.data()['status'] == 'closed').toList(); final open = docs.where((d) => d.data()['status'] == 'open').toList(); final analysis = SalesAnalysis.fromOrders(closed); final total = closed.fold<double>(0, (v, d) => v + (d.data()['total'] as num).toDouble()); return ListView(padding: const EdgeInsets.all(12), children: [DayNavigator(day: day, onChanged: (d) => setState(() => day = d)), Text('Análisis del día', style: Theme.of(context).textTheme.titleLarge), Wrap(spacing: 8, runSpacing: 8, children: [Metric(label: 'Ventas cerradas', value: soles.format(total)), Metric(label: 'Pedidos abiertos', value: '${open.length}'), Metric(label: 'Producto más vendido', value: analysis.topProductLabel)]), const SizedBox(height: 14), Text('Pedidos abiertos', style: Theme.of(context).textTheme.titleLarge), ...open.map((d) => OrderCard(doc: d, user: widget.user, mode: OrderMode.kitchen)), ClosedOrdersSection(orders: closed, user: widget.user), const SizedBox(height: 14), Text('Productos más vendidos', style: Theme.of(context).textTheme.titleLarge), ...analysis.topProducts.map((x) => ListTile(title: Text(x.name), trailing: Text('${x.quantity} und.')))]); })); }
@@ -1575,7 +1607,7 @@ class SalesAnalysis { const SalesAnalysis(this.topProductLabel, this.topProducts
 Future<void> updateState(String id, String value) { final update = <String, dynamic>{'kitchenStatus': value, 'updatedAt': FieldValue.serverTimestamp()}; if (value == 'preparing') update['preparingAt'] = FieldValue.serverTimestamp(); if (value == 'ready') update['readyAt'] = FieldValue.serverTimestamp(); return FirebaseFirestore.instance.collection('orders').doc(id).update(update); }
 Future<void> paymentDialog(BuildContext context, String id, AppUser user) async { String payment = 'Efectivo'; await showDialog(context: context, builder: (dialog) => AlertDialog(title: const Text('Cerrar pedido'), content: DropdownButtonFormField<String>(initialValue: payment, items: const [DropdownMenuItem(value: 'Efectivo', child: Text('Efectivo')), DropdownMenuItem(value: 'Yape/Plin', child: Text('Yape / Plin')), DropdownMenuItem(value: 'Tarjeta', child: Text('Tarjeta'))], onChanged: (v) => payment = v ?? payment), actions: [TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('Cancelar')), FilledButton(onPressed: () async { await FirebaseFirestore.instance.collection('orders').doc(id).update({'status': 'closed', 'paymentMethod': payment, 'chargedBy': user.name, 'chargedByAvatar': user.avatar, 'closedAt': FieldValue.serverTimestamp(), 'updatedAt': FieldValue.serverTimestamp()}); if (dialog.mounted) Navigator.pop(dialog); }, child: const Text('Confirmar cobro'))])); }
 DateTime orderDisplayDate(Map<String, dynamic> data) => scheduledDate(data) ?? orderDate(data);
-String safeKey(String value) => value.toLowerCase().replaceAll(RegExp(r'[^a-z0-9áéíóúñü]+'), '_'); String creator(Map<String, dynamic> d) => '${d['createdByAvatar'] ?? ''} ${d['createdBy'] ?? d['waiterName'] ?? 'Sin dato'}'; String collector(Map<String, dynamic> d) => '${d['chargedByAvatar'] ?? ''} ${d['chargedBy'] ?? 'Sin dato'}'; String orderLocation(Map<String, dynamic> d) => (d['tableLabel'] ?? (d['tableNumber'] == null ? 'Sin ubicación' : 'Mesa ${d['tableNumber']}')).toString(); String formatTimestamp(dynamic v) => v is Timestamp ? dateTimeFormat.format(v.toDate()) : 'registrando...'; DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day); DateTime orderDate(Map<String, dynamic> d) => (d['createdAt'] as Timestamp?)?.toDate() ?? DateTime.fromMillisecondsSinceEpoch(0); bool sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day; int compareNewest(QueryDocumentSnapshot<Map<String, dynamic>> a, QueryDocumentSnapshot<Map<String, dynamic>> b) => orderDate(b.data()).compareTo(orderDate(a.data())); void snack(BuildContext c, String t) => ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(t)));
+String safeKey(String value) => value.toLowerCase().replaceAll(RegExp(r'[^a-z0-9áéíóúñü]+'), '_'); String creator(Map<String, dynamic> d) => '${d['createdByAvatar'] ?? ''} ${auditFirstName(d['createdBy'] ?? d['waiterName'])}'; String collector(Map<String, dynamic> d) => '${d['chargedByAvatar'] ?? ''} ${auditFirstName(d['chargedBy'])}'; String orderLocation(Map<String, dynamic> d) => (d['tableLabel'] ?? (d['tableNumber'] == null ? 'Sin ubicación' : 'Mesa ${d['tableNumber']}')).toString(); String formatTimestamp(dynamic v) => v is Timestamp ? dateTimeFormat.format(v.toDate()) : 'registrando...'; DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day); DateTime orderDate(Map<String, dynamic> d) => (d['createdAt'] as Timestamp?)?.toDate() ?? DateTime.fromMillisecondsSinceEpoch(0); bool sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day; int compareNewest(QueryDocumentSnapshot<Map<String, dynamic>> a, QueryDocumentSnapshot<Map<String, dynamic>> b) => orderDate(b.data()).compareTo(orderDate(a.data())); void snack(BuildContext c, String t) => ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(t)));
 String normalized(String text) { var x = text.toLowerCase().replaceAll('á', 'a').replaceAll('é', 'e').replaceAll('í', 'i').replaceAll('ó', 'o').replaceAll('ú', 'u').replaceAll('ñ', 'n'); return x.replaceAll(RegExp(r'[^a-z0-9 ]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim(); }
 String stem(String word) { if (word.endsWith('es') && word.length > 4) return word.substring(0, word.length - 2); if (word.endsWith('s') && word.length > 3) return word.substring(0, word.length - 1); return word; }
 int relevance(String name, String query) { if (query.isEmpty) return 0; final target = normalized(name); var score = 0; for (final token in query.split(' ')) { if (token.isEmpty) continue; final s = stem(token); for (final word in target.split(' ')) { final w = stem(word); if (w == s) score += 100; else if (w.startsWith(s) || s.startsWith(w)) score += 60; else if (w.contains(s) || s.contains(w)) score += 35; } } return score; }
