@@ -24,7 +24,7 @@ final soles = NumberFormat.currency(locale: 'es_PE', symbol: 'S/ ', decimalDigit
 final dateTimeFormat = DateFormat('dd/MM · HH:mm', 'es_PE');
 final appTextScale = ValueNotifier<double>(1.15);
 final profilePhotoRefresh = ValueNotifier<int>(DateTime.now().millisecondsSinceEpoch);
-const appVersion = 'v0.8.1 · 27 jul 2026';
+const appVersion = 'v0.8.2 · 27 jul 2026';
 const avatarOptions = ['🧔', '👨', '👨‍🍳', '👨‍💼', '👨‍🎓', '👩', '👩‍🍳'];
 
 Future<void> main() async {
@@ -1905,16 +1905,24 @@ class _ProductStepperState extends State<ProductStepper> {
 
 class OrderDetail extends StatelessWidget {
   const OrderDetail({super.key, required this.doc, required this.user});
-  final QueryDocumentSnapshot<Map<String, dynamic>> doc;
+  final DocumentSnapshot<Map<String, dynamic>> doc;
   final AppUser user;
+  Future<void> editOrder(BuildContext context, Map<String, dynamic> data) async {
+    final saved = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => OrderEditor(user: user, orderId: doc.id, initial: data)));
+    if (saved != true || !context.mounted) return;
+    final refreshed = await doc.reference.get();
+    if (context.mounted && refreshed.exists) {
+      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => OrderDetail(doc: refreshed, user: user)));
+    }
+  }
   @override Widget build(BuildContext context) {
-    final data = doc.data();
+    final data = doc.data()!;
     final manager = user.role == 'manager';
     final editable = isActiveOrder(data) || manager;
     final marked = data['deleteRequested'] == true;
     return Scaffold(
       appBar: AppBar(title: Text(orderLocation(data)), actions: [
-        if (editable) IconButton(tooltip: 'Editar pedido', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OrderEditor(user: user, orderId: doc.id, initial: data))), icon: const Icon(Icons.edit)),
+        if (editable) IconButton(tooltip: 'Editar pedido', onPressed: () => editOrder(context, data), icon: const Icon(Icons.edit)),
         PopupMenuButton<String>(tooltip: 'Más opciones', onSelected: (value) { if (value == 'delete') confirmOrderDelete(context, doc.id); if (value == 'mark') requestOrderDeletion(context, doc.id, user); }, itemBuilder: (_) => [if (manager) const PopupMenuItem(value: 'delete', child: ListTile(leading: Icon(Icons.delete_forever), title: Text('Borrar pedido'))), if (!manager && !marked) const PopupMenuItem(value: 'mark', child: ListTile(leading: Icon(Icons.delete_outline), title: Text('Marcar para borrar')))]),
       ]),
       body: ListView(padding: const EdgeInsets.all(14), children: [
