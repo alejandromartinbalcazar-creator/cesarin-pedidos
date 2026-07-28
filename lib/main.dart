@@ -24,7 +24,7 @@ final soles = NumberFormat.currency(locale: 'es_PE', symbol: 'S/ ', decimalDigit
 final dateTimeFormat = DateFormat('dd/MM · HH:mm', 'es_PE');
 final appTextScale = ValueNotifier<double>(1.15);
 final profilePhotoRefresh = ValueNotifier<int>(DateTime.now().millisecondsSinceEpoch);
-const appVersion = 'v0.8.2 · 27 jul 2026';
+const appVersion = 'v0.9.0 · 27 jul 2026';
 const avatarOptions = ['🧔', '👨', '👨‍🍳', '👨‍💼', '👨‍🎓', '👩', '👩‍🍳'];
 
 Future<void> main() async {
@@ -1540,6 +1540,7 @@ class _OrderEditorState2 extends State<OrderEditor> {
   bool saving = false;
   DateTime? scheduledFor;
   String? scheduledName;
+  String? selectedCategory;
 
   @override
   void initState() {
@@ -1553,7 +1554,7 @@ class _OrderEditorState2 extends State<OrderEditor> {
       final name = item['name'].toString();
       quantities[name] = (item['quantity'] as num).toInt();
       if (!catalog.any((product) => product.name == name)) {
-        customProducts.add(Product(name: name, price: (item['unitPrice'] as num).toDouble(), category: 'Personalizados'));
+        customProducts.add(Product(name: name, price: (item['unitPrice'] as num).toDouble(), category: item['category']?.toString() ?? 'Extras'));
       }
     }
     loadSharedProducts();
@@ -1564,6 +1565,38 @@ class _OrderEditorState2 extends State<OrderEditor> {
 
   List<Product> get products => [...catalog, ...customProducts];
   double get total => products.fold(0, (value, product) => value + product.price * (quantities[product.name] ?? 0));
+  List<String> get categories {
+    final result = <String>[];
+    for (final product in products) {
+      if (!result.contains(product.category)) result.add(product.category);
+    }
+    return result;
+  }
+
+  IconData categoryIcon(String category) {
+    final value = normalized(category);
+    if (value.contains('tamal')) return Icons.breakfast_dining;
+    if (value.contains('chich')) return Icons.outdoor_grill;
+    if (value.contains('combo')) return Icons.restaurant_menu;
+    if (value.contains('pan')) return Icons.bakery_dining;
+    if (value.contains('extra')) return Icons.coffee;
+    return Icons.auto_awesome;
+  }
+
+  String categoryEmoji(String category) {
+    final value = normalized(category);
+    if (value.contains('tamal')) return '🫔';
+    if (value.contains('chich')) return '🥩';
+    if (value.contains('combo')) return '🍽️';
+    if (value.contains('pan')) return '🥖';
+    if (value.contains('extra')) return '☕';
+    return '✨';
+  }
+
+  Color categoryColor(int index) => const [
+    Color(0xFFFFE2B8), Color(0xFFFFD9D2), Color(0xFFDDF0D9),
+    Color(0xFFDDEBFF), Color(0xFFEADDF7), Color(0xFFFFE3ED),
+  ][index % 6];
 
   Future<void> loadSharedProducts() async {
     try {
@@ -1572,7 +1605,7 @@ class _OrderEditorState2 extends State<OrderEditor> {
       setState(() {
         for (final doc in snapshot.docs) {
           final data = doc.data();
-          final product = Product(name: data['name'].toString(), price: (data['price'] as num).toDouble(), category: 'Personalizados');
+          final product = Product(name: data['name'].toString(), price: (data['price'] as num).toDouble(), category: data['category']?.toString() ?? 'Extras');
           if (!products.any((existing) => existing.name.toLowerCase() == product.name.toLowerCase())) customProducts.add(product);
         }
       });
@@ -1587,12 +1620,19 @@ class _OrderEditorState2 extends State<OrderEditor> {
     final name = TextEditingController();
     final price = TextEditingController();
     final amount = TextEditingController(text: '1');
+    var category = 'Extras';
     await showDialog<void>(context: context, builder: (dialog) => AlertDialog(
       title: const Text('Agregar producto personalizado'),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
         TextField(controller: name, decoration: const InputDecoration(labelText: 'Nombre')),
         TextField(controller: price, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Precio en soles')),
         TextField(controller: amount, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Cantidad')),
+        StatefulBuilder(builder: (context, setDialogState) => DropdownButtonFormField<String>(
+          initialValue: category,
+          decoration: const InputDecoration(labelText: 'Categoría'),
+          items: categories.map((item) => DropdownMenuItem(value: item, child: Text(item))).toList(),
+          onChanged: (value) => setDialogState(() => category = value ?? category),
+        )),
       ]),
       actions: [
         TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('Cancelar')),
@@ -1601,9 +1641,9 @@ class _OrderEditorState2 extends State<OrderEditor> {
           final cleanPrice = double.tryParse(price.text.replaceAll(',', '.'));
           final cleanAmount = int.tryParse(amount.text);
           if (cleanName.isEmpty || cleanPrice == null || cleanPrice <= 0 || cleanAmount == null || cleanAmount < 1) { snack(context, 'Completa nombre, precio y cantidad.'); return; }
-          final product = Product(name: cleanName, price: cleanPrice, category: 'Personalizados');
+          final product = Product(name: cleanName, price: cleanPrice, category: category);
           try {
-            await FirebaseFirestore.instance.collection('customProducts').doc(safeKey(cleanName)).set({'name': cleanName, 'price': cleanPrice, 'createdAt': FieldValue.serverTimestamp()}, SetOptions(merge: true));
+            await FirebaseFirestore.instance.collection('customProducts').doc(safeKey(cleanName)).set({'name': cleanName, 'price': cleanPrice, 'category': category, 'createdAt': FieldValue.serverTimestamp()}, SetOptions(merge: true));
             if (!mounted) return;
             setState(() { if (!products.any((item) => item.name.toLowerCase() == cleanName.toLowerCase())) customProducts.add(product); quantities[cleanName] = cleanAmount; });
             if (dialog.mounted) Navigator.pop(dialog);
@@ -1667,8 +1707,13 @@ class _OrderEditorState2 extends State<OrderEditor> {
   Widget build(BuildContext context) {
     final query = normalized(search.text);
     final sorted = [...products]..sort((a, b) => relevance(b.name, query).compareTo(relevance(a.name, query)));
+    final visibleProducts = query.isNotEmpty
+        ? sorted
+        : selectedCategory == null
+            ? <Product>[]
+            : sorted.where((product) => product.category == selectedCategory).toList();
     final sections = <String, List<Product>>{};
-    for (final product in sorted) { (sections[product.category] ??= []).add(product); }
+    for (final product in visibleProducts) { (sections[product.category] ??= []).add(product); }
     final locationLabel = table.text.trim().isEmpty ? 'Pedido' : table.text.trim();
     final locationIcon = switch (locationLabel) {
       'Para llevar' => Icons.shopping_bag,
@@ -1728,10 +1773,49 @@ class _OrderEditorState2 extends State<OrderEditor> {
         if (widget.initial != null) AuditLine(data: widget.initial!),
         if (scheduledFor != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Chip(avatar: const Icon(Icons.schedule, size: 18), label: Text('Programado: ${DateFormat('dd/MM · HH:mm', 'es_PE').format(scheduledFor!)} · ${scheduledName ?? ''}'))),
         TextField(controller: search, onChanged: (_) => setState(() {}), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'Buscar producto', hintText: 'Ej.: tamales, cafés, chicharrón')),
-        if (query.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text('Mejores coincidencias arriba', style: Theme.of(context).textTheme.labelLarge)),
-        for (final section in sections.entries) ...[
-          Padding(padding: const EdgeInsets.only(top: 14, bottom: 3), child: Text(section.key, style: Theme.of(context).textTheme.titleLarge)),
-          for (final product in section.value) ProductStepper(product: product, quantity: quantities[product.name] ?? 0, onQuantityChanged: (value) => setQuantity(product, value)),
+        if (query.isEmpty && selectedCategory == null) ...[
+          const SizedBox(height: 16),
+          Text('Elige una categoría', style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 10),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 1.22),
+            itemCount: categories.length,
+            itemBuilder: (context, index) {
+              final category = categories[index];
+              return Semantics(
+                button: true,
+                label: 'Abrir categoría $category',
+                child: Material(
+                  color: categoryColor(index),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CesarinRadius.featured), side: const BorderSide(color: CesarinColors.outline, width: 1.2)),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => setState(() => selectedCategory = category),
+                    child: Padding(
+                      padding: const EdgeInsets.all(CesarinSpacing.md),
+                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        Text(categoryEmoji(category), style: const TextStyle(fontSize: 42)),
+                        const SizedBox(height: 6),
+                        Text(category, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                        const SizedBox(height: 2),
+                        Icon(categoryIcon(category), size: 19, color: CesarinColors.espresso),
+                      ]),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ] else ...[
+          if (query.isEmpty) Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: () => setState(() => selectedCategory = null), icon: const Icon(Icons.grid_view), label: const Text('Ver categorías'))),
+          if (query.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text('Mejores coincidencias arriba', style: Theme.of(context).textTheme.labelLarge)),
+          for (final section in sections.entries) ...[
+            Padding(padding: const EdgeInsets.only(top: 14, bottom: 3), child: Text(section.key, style: Theme.of(context).textTheme.titleLarge)),
+            for (final product in section.value) ProductStepper(product: product, quantity: quantities[product.name] ?? 0, onQuantityChanged: (value) => setQuantity(product, value)),
+          ],
+          if (visibleProducts.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('No hay productos en esta categoría.'))),
         ],
         const SizedBox(height: 10),
         OutlinedButton.icon(onPressed: addCustomProduct, icon: const Icon(Icons.add), label: const Text('Agregar producto que no está en la lista')),
@@ -1811,6 +1895,10 @@ class _ProductStepperState extends State<ProductStepper> {
                   color: CesarinColors.ink,
                 ),
               ),
+              if (widget.product.description?.trim().isNotEmpty == true) ...[
+                const SizedBox(height: 3),
+                Text(widget.product.description!, style: Theme.of(context).textTheme.bodyMedium),
+              ],
               const SizedBox(height: CesarinSpacing.xxs),
               Text(
                 soles.format(widget.product.price),
