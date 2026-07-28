@@ -67,4 +67,9 @@ const catalog = <Product>[
   Product(name: 'Café con leche', price: 4, category: 'Extras'),
   Product(name: 'Infusión', price: 2.50, category: 'Extras'),
   Product(name: 'Jugo natural', price: 6, category: 'Extras'),
+  Product(
+      name: 'Porción de chicharrón',
+      price: 20,
+      category: 'Chicharrón',
+      description: 'Incluye chicharrón, camote frito y sarsa'),
 ];

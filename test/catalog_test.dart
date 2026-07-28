@@ -18,4 +18,12 @@ void main() {
     expect(kilo.price, 100);
     expect(medioKilo.price, 50);
   });
+
+  test('incluye la porción de chicharrón', () {
+    final portion = catalog.singleWhere(
+      (product) => product.name == 'Porción de chicharrón',
+    );
+    expect(portion.price, 20);
+    expect(portion.category, 'Chicharrón');
+  });
 }

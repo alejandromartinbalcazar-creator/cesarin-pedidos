@@ -24,7 +24,7 @@ final soles = NumberFormat.currency(locale: 'es_PE', symbol: 'S/ ', decimalDigit
 final dateTimeFormat = DateFormat('dd/MM · HH:mm', 'es_PE');
 final appTextScale = ValueNotifier<double>(1.15);
 final profilePhotoRefresh = ValueNotifier<int>(DateTime.now().millisecondsSinceEpoch);
-const appVersion = 'v0.8.0 · 27 jul 2026';
+const appVersion = 'v0.8.1 · 27 jul 2026';
 const avatarOptions = ['🧔', '👨', '👨‍🍳', '👨‍💼', '👨‍🎓', '👩', '👩‍🍳'];
 
 Future<void> main() async {
@@ -981,12 +981,14 @@ class ScheduledOrdersBell extends StatelessWidget {
 class WaiterHome extends StatefulWidget { const WaiterHome({super.key, required this.user}); final AppUser user; @override State<WaiterHome> createState() => _WaiterHomeState(); }
 class _WaiterHomeState extends State<WaiterHome> {
   DateTime day = dateOnly(DateTime.now());
-  @override Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: UserTitle(user: widget.user, label: 'Mesero')), floatingActionButton: FloatingActionButton.extended(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OrderStart(user: widget.user))), icon: const Icon(Icons.add), label: const Text('Nuevo pedido')), body: OrdersByDay(user: widget.user, day: day, onDayChanged: (d) => setState(() => day = d), mode: OrderMode.waiter));
+  OrderListFilter filter = OrderListFilter.newest;
+  @override Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: UserTitle(user: widget.user, label: 'Mesero'), actions: [OrderFilterMenu(value: filter, onSelected: (value) => setState(() => filter = value))]), floatingActionButton: FloatingActionButton.extended(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OrderStart(user: widget.user))), icon: const Icon(Icons.add), label: const Text('Nuevo pedido')), body: FilteredOrdersByDay(user: widget.user, day: day, onDayChanged: (d) => setState(() => day = d), mode: OrderMode.waiter, filter: filter));
 }
 
 class KitchenHome extends StatefulWidget { const KitchenHome({super.key, required this.user}); final AppUser user; @override State<KitchenHome> createState() => _KitchenHomeState(); }
 class _KitchenHomeState extends State<KitchenHome> {
   DateTime day = dateOnly(DateTime.now());
+  OrderListFilter filter = OrderListFilter.newest;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? orderSubscription;
   bool firstSnapshot = true;
 
@@ -1008,13 +1010,77 @@ class _KitchenHomeState extends State<KitchenHome> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: UserTitle(user: widget.user, label: 'Cocina')),
+    appBar: AppBar(title: UserTitle(user: widget.user, label: 'Cocina'), actions: [OrderFilterMenu(value: filter, onSelected: (value) => setState(() => filter = value))]),
     floatingActionButton: FloatingActionButton.extended(
       onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OrderStart(user: widget.user))),
       icon: const Icon(Icons.add), label: const Text('Nuevo pedido'),
     ),
-    body: OrdersByDay(user: widget.user, day: day, onDayChanged: (d) => setState(() => day = d), mode: OrderMode.kitchen),
+    body: FilteredOrdersByDay(user: widget.user, day: day, onDayChanged: (d) => setState(() => day = d), mode: OrderMode.kitchen, filter: filter),
   );
+}
+
+enum OrderListFilter { newest, oldest, tableNumber, createdByMe, chargedByMe }
+
+String orderFilterLabel(OrderListFilter filter) => switch (filter) {
+  OrderListFilter.newest => 'Más recientes',
+  OrderListFilter.oldest => 'Más antiguas',
+  OrderListFilter.tableNumber => 'Número de mesa',
+  OrderListFilter.createdByMe => 'Creadas por mí',
+  OrderListFilter.chargedByMe => 'Cobradas por mí',
+};
+
+class OrderFilterMenu extends StatelessWidget {
+  const OrderFilterMenu({super.key, required this.value, required this.onSelected});
+  final OrderListFilter value;
+  final ValueChanged<OrderListFilter> onSelected;
+
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<OrderListFilter>(
+    tooltip: 'Filtrar y ordenar pedidos',
+    icon: const Icon(Icons.filter_list),
+    initialValue: value,
+    onSelected: onSelected,
+    itemBuilder: (context) => [
+      for (final filter in OrderListFilter.values)
+        CheckedPopupMenuItem(
+          value: filter,
+          checked: filter == value,
+          child: Text(orderFilterLabel(filter)),
+        ),
+    ],
+  );
+}
+
+List<QueryDocumentSnapshot<Map<String, dynamic>>> applyOrderFilter(
+  Iterable<QueryDocumentSnapshot<Map<String, dynamic>>> source,
+  AppUser user,
+  OrderListFilter filter,
+) {
+  var orders = source.toList();
+  if (filter == OrderListFilter.createdByMe) {
+    orders = orders.where((doc) => (doc.data()['createdBy'] ?? doc.data()['waiterName'])?.toString() == user.name).toList();
+  }
+  if (filter == OrderListFilter.chargedByMe) {
+    orders = orders.where((doc) => doc.data()['chargedBy']?.toString() == user.name).toList();
+  }
+  switch (filter) {
+    case OrderListFilter.oldest:
+      orders.sort((a, b) => orderDate(a.data()).compareTo(orderDate(b.data())));
+    case OrderListFilter.tableNumber:
+      orders.sort((a, b) => compareTableLabels(orderLocation(a.data()), orderLocation(b.data())));
+    default:
+      orders.sort(compareNewest);
+  }
+  return orders;
+}
+
+int compareTableLabels(String left, String right) {
+  final leftNumber = RegExp(r'^Mesa\s+(\d+)', caseSensitive: false).firstMatch(left)?.group(1);
+  final rightNumber = RegExp(r'^Mesa\s+(\d+)', caseSensitive: false).firstMatch(right)?.group(1);
+  if (leftNumber != null && rightNumber != null) return int.parse(leftNumber).compareTo(int.parse(rightNumber));
+  if (leftNumber != null) return -1;
+  if (rightNumber != null) return 1;
+  return left.compareTo(right);
 }
 
 enum OrderMode { waiter, kitchen }
@@ -1028,6 +1094,47 @@ class OrdersByDay extends StatelessWidget {
     final open = dayOrders.where((d) => isActiveOrder(d.data())).toList(); final closed = dayOrders.where((d) => d.data()['status'] == 'closed').toList();
     return ListView(padding: const EdgeInsets.only(bottom: 86), children: [DayNavigator(day: day, onChanged: onDayChanged), if (open.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('No hay pedidos abiertos para este día.'))), ...open.map((doc) => ImprovedOrderCard(doc: doc, user: user, mode: mode)), ClosedOrdersSection(orders: closed, user: user)]);
   });
+}
+
+class FilteredOrdersByDay extends StatelessWidget {
+  const FilteredOrdersByDay({super.key, required this.user, required this.day, required this.onDayChanged, required this.mode, required this.filter});
+  final AppUser user;
+  final DateTime day;
+  final ValueChanged<DateTime> onDayChanged;
+  final OrderMode mode;
+  final OrderListFilter filter;
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+    stream: FirebaseFirestore.instance.collection('orders').snapshots(),
+    builder: (context, snapshot) {
+      if (snapshot.hasError) return ErrorView(error: snapshot.error);
+      if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+      final dayOrders = snapshot.data!.docs.where((doc) => sameDay(orderDate(doc.data()), day));
+      final visibleOrders = applyOrderFilter(dayOrders, user, filter);
+      final open = visibleOrders.where((doc) => isActiveOrder(doc.data())).toList();
+      final closed = visibleOrders.where((doc) => doc.data()['status'] == 'closed').toList();
+      final emptyMessage = filter == OrderListFilter.createdByMe
+          ? 'No creaste pedidos para este día.'
+          : filter == OrderListFilter.chargedByMe
+              ? 'No cobraste pedidos para este día.'
+              : 'No hay pedidos abiertos para este día.';
+      return ListView(
+        padding: const EdgeInsets.only(bottom: 86),
+        children: [
+          DayNavigator(day: day, onChanged: onDayChanged),
+          if (filter != OrderListFilter.newest)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+              child: Text('Mostrando: ${orderFilterLabel(filter)}', style: Theme.of(context).textTheme.bodyMedium),
+            ),
+          if (open.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(emptyMessage))),
+          ...open.map((doc) => ImprovedOrderCard(doc: doc, user: user, mode: mode)),
+          ClosedOrdersSection(orders: closed, user: user),
+        ],
+      );
+    },
+  );
 }
 
 class DayNavigator extends StatelessWidget {
@@ -1867,6 +1974,7 @@ class _ManagerHomeState extends State<ManagerHome> { DateTime day = dateOnly(Dat
 
 class _ManagerHomeState2 extends State<ManagerHome> {
   DateTime day = dateOnly(DateTime.now());
+  OrderListFilter filter = OrderListFilter.newest;
   Future<void> openSheets() async {
     try {
       final opened = await openExternalUrl(sheetsUrl);
@@ -1890,6 +1998,7 @@ class _ManagerHomeState2 extends State<ManagerHome> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: UserTitle(user: widget.user, label: 'Gerencia'), actions: [
+      OrderFilterMenu(value: filter, onSelected: (value) => setState(() => filter = value)),
       IconButton(tooltip: 'Abrir análisis en Google Sheets', onPressed: openSheets, icon: const Icon(Icons.table_chart)),
       IconButton(tooltip: 'Solicitudes de acceso', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ApprovalScreen())), icon: const Icon(Icons.manage_accounts)),
       IconButton(tooltip: 'Avisar nueva versión', onPressed: announceUpdate, icon: const Icon(Icons.campaign)),
@@ -1901,7 +2010,7 @@ class _ManagerHomeState2 extends State<ManagerHome> {
         if (snapshot.hasError) return ErrorView(error: snapshot.error);
         if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
         final allOrders = snapshot.data!.docs;
-        final docs = allOrders.where((doc) => sameDay(orderDisplayDate(doc.data()), day)).toList()..sort(compareNewest);
+        final docs = applyOrderFilter(allOrders.where((doc) => sameDay(orderDisplayDate(doc.data()), day)), widget.user, filter);
         final closed = docs.where((doc) => doc.data()['status'] == 'closed').toList();
         final open = docs.where((doc) => isActiveOrder(doc.data())).toList();
         final analysis = SalesAnalysis.fromOrders(closed);
