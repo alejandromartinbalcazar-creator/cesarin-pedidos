@@ -24,7 +24,7 @@ final soles = NumberFormat.currency(locale: 'es_PE', symbol: 'S/ ', decimalDigit
 final dateTimeFormat = DateFormat('dd/MM · HH:mm', 'es_PE');
 final appTextScale = ValueNotifier<double>(1.15);
 final profilePhotoRefresh = ValueNotifier<int>(DateTime.now().millisecondsSinceEpoch);
-const appVersion = 'v0.9.0 · 27 jul 2026';
+const appVersion = 'v0.9.1 · 27 jul 2026';
 const avatarOptions = ['🧔', '👨', '👨‍🍳', '👨‍💼', '👨‍🎓', '👩', '👩‍🍳'];
 
 Future<void> main() async {
@@ -1586,9 +1586,9 @@ class _OrderEditorState2 extends State<OrderEditor> {
   String categoryEmoji(String category) {
     final value = normalized(category);
     if (value.contains('tamal')) return '🫔';
-    if (value.contains('chich')) return '🥩';
+    if (value.contains('chich')) return '🍖';
     if (value.contains('combo')) return '🍽️';
-    if (value.contains('pan')) return '🥖';
+    if (value.contains('pan')) return '🍔';
     if (value.contains('extra')) return '☕';
     return '✨';
   }
@@ -1723,6 +1723,17 @@ class _OrderEditorState2 extends State<OrderEditor> {
     final compactHeader = MediaQuery.sizeOf(context).width < 430;
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: selectedCategory == null,
+        leading: selectedCategory == null
+            ? null
+            : IconButton(
+                tooltip: 'Ver categorías',
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () => setState(() {
+                  search.clear();
+                  selectedCategory = null;
+                }),
+              ),
         title: Text(
           widget.orderId == null ? 'Nuevo pedido' : 'Editar pedido',
           maxLines: 1,
@@ -1809,7 +1820,6 @@ class _OrderEditorState2 extends State<OrderEditor> {
             },
           ),
         ] else ...[
-          if (query.isEmpty) Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: () => setState(() => selectedCategory = null), icon: const Icon(Icons.grid_view), label: const Text('Ver categorías'))),
           if (query.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text('Mejores coincidencias arriba', style: Theme.of(context).textTheme.labelLarge)),
           for (final section in sections.entries) ...[
             Padding(padding: const EdgeInsets.only(top: 14, bottom: 3), child: Text(section.key, style: Theme.of(context).textTheme.titleLarge)),
