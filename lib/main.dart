@@ -24,7 +24,7 @@ final soles = NumberFormat.currency(locale: 'es_PE', symbol: 'S/ ', decimalDigit
 final dateTimeFormat = DateFormat('dd/MM · HH:mm', 'es_PE');
 final appTextScale = ValueNotifier<double>(1.15);
 final profilePhotoRefresh = ValueNotifier<int>(DateTime.now().millisecondsSinceEpoch);
-const appVersion = 'v0.9.1 · 27 jul 2026';
+const appVersion = 'v0.9.2 · 27 jul 2026';
 const avatarOptions = ['🧔', '👨', '👨‍🍳', '👨‍💼', '👨‍🎓', '👩', '👩‍🍳'];
 
 Future<void> main() async {
@@ -1721,7 +1721,18 @@ class _OrderEditorState2 extends State<OrderEditor> {
       _ => Icons.table_restaurant,
     };
     final compactHeader = MediaQuery.sizeOf(context).width < 430;
-    return Scaffold(
+    void returnToCategories() {
+      setState(() {
+        search.clear();
+        selectedCategory = null;
+      });
+    }
+    return PopScope(
+      canPop: selectedCategory == null,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop && selectedCategory != null) returnToCategories();
+      },
+      child: Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: selectedCategory == null,
         leading: selectedCategory == null
@@ -1729,10 +1740,7 @@ class _OrderEditorState2 extends State<OrderEditor> {
             : IconButton(
                 tooltip: 'Ver categorías',
                 icon: const Icon(Icons.arrow_back),
-                onPressed: () => setState(() {
-                  search.clear();
-                  selectedCategory = null;
-                }),
+                onPressed: returnToCategories,
               ),
         title: Text(
           widget.orderId == null ? 'Nuevo pedido' : 'Editar pedido',
@@ -1832,6 +1840,7 @@ class _OrderEditorState2 extends State<OrderEditor> {
         const SizedBox(height: 14),
         TextField(controller: notes, maxLines: 3, decoration: const InputDecoration(labelText: 'Notas para cocina')),
       ]),
+      ),
     );
   }
 }
