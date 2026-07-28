@@ -24,7 +24,7 @@ final soles = NumberFormat.currency(locale: 'es_PE', symbol: 'S/ ', decimalDigit
 final dateTimeFormat = DateFormat('dd/MM · HH:mm', 'es_PE');
 final appTextScale = ValueNotifier<double>(1.15);
 final profilePhotoRefresh = ValueNotifier<int>(DateTime.now().millisecondsSinceEpoch);
-const appVersion = 'v0.7.9 · 27 jul 2026';
+const appVersion = 'v0.8.0 · 27 jul 2026';
 const avatarOptions = ['🧔', '👨', '👨‍🍳', '👨‍💼', '👨‍🎓', '👩', '👩‍🍳'];
 
 Future<void> main() async {
@@ -146,14 +146,15 @@ bool isNewerVersion(String remote, String local) {
 }
 
 class AppUser {
-  const AppUser({required this.uid, required this.name, required this.roles, this.activeRole, this.photoUrl});
+  const AppUser({required this.uid, required this.name, required this.roles, this.activeRole, this.photoUrl, this.defaultRole});
   final String uid;
   final String name;
   final List<String> roles;
   final String? activeRole;
   final String? photoUrl;
+  final String? defaultRole;
   String get role => activeRole ?? roles.first;
-  AppUser forRole(String value) => AppUser(uid: uid, name: name, roles: roles, activeRole: value, photoUrl: photoUrl);
+  AppUser forRole(String value) => AppUser(uid: uid, name: name, roles: roles, activeRole: value, photoUrl: photoUrl, defaultRole: defaultRole);
   String get avatar => '👤';
 }
 
@@ -186,7 +187,7 @@ class AuthGate extends StatelessWidget {
           final desiredScale = data['fontSizeMode'] == 'normal' ? 1.0 : 1.15;
           if (appTextScale.value != desiredScale) WidgetsBinding.instance.addPostFrameCallback((_) { appTextScale.value = desiredScale; });
           final rawRoles = data['roles'] as List? ?? [data['role'] ?? 'waiter'];
-          final user = AppUser(uid: account.uid, name: data['name']?.toString() ?? account.displayName ?? 'Usuario', roles: rawRoles.map((x) => x.toString()).toList(), photoUrl: data['photoUrl']?.toString());
+          final user = AppUser(uid: account.uid, name: data['name']?.toString() ?? account.displayName ?? 'Usuario', roles: rawRoles.map((x) => x.toString()).toList(), photoUrl: data['photoUrl']?.toString(), defaultRole: data['defaultRole']?.toString());
           return GoogleProfileSync(
             account: account,
             child: VersionMonitor(child: RoleHub(user: user)),
@@ -509,11 +510,48 @@ String auditFirstName(dynamic value) {
 
 String roleLabel(dynamic role) => switch (role) { 'kitchen' => 'Cocina', 'manager' => 'Gerencia', _ => 'Mesero' };
 
-class RoleHub extends StatelessWidget {
+class RoleHub extends StatefulWidget {
   const RoleHub({super.key, required this.user});
   final AppUser user;
+
+  @override
+  State<RoleHub> createState() => _RoleHubState();
+}
+
+class _RoleHubState extends State<RoleHub> {
+  bool hasRedirected = false;
+
+  String? get startupRole {
+    if (widget.user.roles.length == 1) return widget.user.roles.first;
+    final preferred = widget.user.defaultRole;
+    return widget.user.roles.contains(preferred) ? preferred : null;
+  }
+
+  Widget roleHome(String role) => switch (role) {
+    'kitchen' => KitchenHome(user: widget.user.forRole('kitchen')),
+    'manager' => ManagerHome(user: widget.user.forRole('manager')),
+    _ => WaiterHome(user: widget.user.forRole('waiter')),
+  };
+
+  Future<void> saveDefaultRole(String? role) => FirebaseFirestore.instance
+      .collection('users')
+      .doc(widget.user.uid)
+      .update({
+        'defaultRole': role ?? FieldValue.delete(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
   @override
   Widget build(BuildContext context) {
+    final user = widget.user;
+    final automaticRole = startupRole;
+    if (automaticRole != null && !hasRedirected) {
+      hasRedirected = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        Navigator.push(context, MaterialPageRoute(builder: (_) => roleHome(automaticRole)));
+      });
+    }
     final roles = <Widget>[
       if (user.roles.contains('waiter'))
         RoleCard(
@@ -653,6 +691,47 @@ class RoleHub extends StatelessWidget {
                           SizedBox(width: cardWidth, child: role),
                       ],
                     ),
+                    if (user.roles.length > 1) ...[
+                      const SizedBox(height: CesarinSpacing.md),
+                      Card(
+                        margin: EdgeInsets.zero,
+                        child: Padding(
+                          padding: const EdgeInsets.all(CesarinSpacing.md),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.rocket_launch_outlined, color: CesarinColors.espresso),
+                              const SizedBox(width: CesarinSpacing.sm),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('Vista al iniciar', style: Theme.of(context).textTheme.titleMedium),
+                                    const Text('Al actualizar, abrir esta vista directamente.'),
+                                  ],
+                                ),
+                              ),
+                              DropdownButtonHideUnderline(
+                                child: DropdownButton<String>(
+                                  value: user.roles.contains(user.defaultRole) ? user.defaultRole : '',
+                                  items: [
+                                    const DropdownMenuItem(value: '', child: Text('Preguntar')),
+                                    ...user.roles.map((role) => DropdownMenuItem(value: role, child: Text(roleLabel(role)))),
+                                  ],
+                                  onChanged: (value) async {
+                                    try {
+                                      await saveDefaultRole(value == null || value.isEmpty ? null : value);
+                                      if (context.mounted) snack(context, value == null || value.isEmpty ? 'Al iniciar podrás elegir una vista.' : 'Al iniciar abrirás ${roleLabel(value)}.');
+                                    } catch (error) {
+                                      if (context.mounted) snack(context, 'No se pudo guardar la preferencia: $error');
+                                    }
+                                  },
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 );
               },
@@ -947,7 +1026,7 @@ class OrdersByDay extends StatelessWidget {
     if (snapshot.hasError) return ErrorView(error: snapshot.error); if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
     final dayOrders = snapshot.data!.docs.where((d) => sameDay(orderDate(d.data()), day)).toList()..sort(compareNewest);
     final open = dayOrders.where((d) => isActiveOrder(d.data())).toList(); final closed = dayOrders.where((d) => d.data()['status'] == 'closed').toList();
-    return ListView(padding: const EdgeInsets.only(bottom: 86), children: [DayNavigator(day: day, onChanged: onDayChanged), if (open.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('No hay pedidos abiertos para este día.'))), ...open.map((doc) => OrderCard(doc: doc, user: user, mode: mode)), ClosedOrdersSection(orders: closed, user: user)]);
+    return ListView(padding: const EdgeInsets.only(bottom: 86), children: [DayNavigator(day: day, onChanged: onDayChanged), if (open.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('No hay pedidos abiertos para este día.'))), ...open.map((doc) => ImprovedOrderCard(doc: doc, user: user, mode: mode)), ClosedOrdersSection(orders: closed, user: user)]);
   });
 }
 
@@ -995,6 +1074,60 @@ class OrderCard extends StatelessWidget {
 }
 
 /*
+class ImprovedOrderCard extends StatelessWidget {
+  const ImprovedOrderCard({super.key, required this.doc, required this.user, required this.mode});
+  final QueryDocumentSnapshot<Map<String, dynamic>> doc;
+  final AppUser user;
+  final OrderMode mode;
+
+  @override
+  Widget build(BuildContext context) {
+    final data = doc.data();
+    final items = data['items'] as List? ?? [];
+    final total = soles.format((data['total'] as num? ?? 0).toDouble());
+    return Card(
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+      elevation: 3,
+      shadowColor: CesarinColors.espresso.withValues(alpha: 0.16),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(CesarinRadius.card),
+        side: const BorderSide(color: CesarinColors.outline, width: 1.2),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: CircleAvatar(
+              backgroundColor: CesarinColors.gold.withValues(alpha: 0.58),
+              child: Icon(scheduledDate(data) == null ? Icons.table_restaurant : Icons.schedule, color: CesarinColors.espresso),
+            ),
+            title: Text.rich(
+              TextSpan(children: [
+                TextSpan(text: orderLocation(data), style: const TextStyle(fontWeight: FontWeight.w800)),
+                TextSpan(text: ' · $total', style: const TextStyle(fontWeight: FontWeight.w600)),
+              ]),
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            subtitle: Text(scheduledDate(data) == null ? 'Creó: ${creator(data)} · ${formatTimestamp(data['createdAt'])}' : 'Programado: ${DateFormat('dd/MM · HH:mm', 'es_PE').format(scheduledDate(data)!)}'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OrderDetail(doc: doc, user: user))),
+          ),
+          if (orderSummaryLines(data).isNotEmpty)
+            Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: CesarinColors.peach.withValues(alpha: 0.58), borderRadius: BorderRadius.circular(CesarinRadius.small)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [for (final line in orderSummaryLines(data)) Padding(padding: const EdgeInsets.only(top: 3), child: Text(line, style: Theme.of(context).textTheme.bodyLarge))]),
+            ),
+          if (mode == OrderMode.kitchen) ...items.map((item) => Padding(padding: const EdgeInsets.only(bottom: 3), child: Text('${item['quantity']} × ${item['name']}', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)))),
+          OrderControls(id: doc.id, data: data, user: user),
+        ]),
+      ),
+    );
+  }
+}
+
 class ClosedOrdersSection extends StatelessWidget {
   const ClosedOrdersSection({super.key, required this.orders, required this.user}); final List<QueryDocumentSnapshot<Map<String, dynamic>>> orders; final AppUser user;
   @override Widget build(BuildContext context) => Card(color: Colors.grey.shade100, child: ExpansionTile(title: Text('Pedidos cerrados (${orders.length})', style: TextStyle(color: Colors.grey.shade700)), children: orders.isEmpty ? const [Padding(padding: EdgeInsets.all(14), child: Text('No hay pedidos cerrados.'))] : orders.map((doc) { final data = doc.data(); return ListTile(leading: Icon(Icons.check_circle_outline, color: Colors.grey.shade600), title: Text('${orderLocation(data)} · ${soles.format((data['total'] as num).toDouble())}', style: TextStyle(color: Colors.grey.shade700)), subtitle: Text('Cobró: ${collector(data)} · ${formatTimestamp(data['closedAt'])}'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OrderDetail(doc: doc, user: user)))); }).toList()));
@@ -1020,6 +1153,42 @@ class ClosedOrdersSection extends StatelessWidget {
         );
       }).toList(),
     ));
+  }
+}
+
+class ImprovedOrderCard extends StatelessWidget {
+  const ImprovedOrderCard({super.key, required this.doc, required this.user, required this.mode});
+  final QueryDocumentSnapshot<Map<String, dynamic>> doc;
+  final AppUser user;
+  final OrderMode mode;
+
+  @override
+  Widget build(BuildContext context) {
+    final data = doc.data();
+    final items = data['items'] as List? ?? [];
+    final total = soles.format((data['total'] as num? ?? 0).toDouble());
+    return Card(
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+      elevation: 3,
+      shadowColor: CesarinColors.espresso.withValues(alpha: 0.16),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CesarinRadius.card), side: const BorderSide(color: CesarinColors.outline, width: 1.2)),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: CircleAvatar(backgroundColor: CesarinColors.gold.withValues(alpha: 0.58), child: Icon(scheduledDate(data) == null ? Icons.table_restaurant : Icons.schedule, color: CesarinColors.espresso)),
+            title: Text.rich(TextSpan(children: [TextSpan(text: orderLocation(data), style: const TextStyle(fontWeight: FontWeight.w800)), TextSpan(text: ' · $total', style: const TextStyle(fontWeight: FontWeight.w600))]), style: Theme.of(context).textTheme.titleLarge),
+            subtitle: Text(scheduledDate(data) == null ? 'Creó: ${creator(data)} · ${formatTimestamp(data['createdAt'])}' : 'Programado: ${DateFormat('dd/MM · HH:mm', 'es_PE').format(scheduledDate(data)!)}'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OrderDetail(doc: doc, user: user))),
+          ),
+          if (orderSummaryLines(data).isNotEmpty) Container(margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: CesarinColors.peach.withValues(alpha: 0.58), borderRadius: BorderRadius.circular(CesarinRadius.small)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [for (final line in orderSummaryLines(data)) Padding(padding: const EdgeInsets.only(top: 3), child: Text(line, style: Theme.of(context).textTheme.bodyLarge))])),
+          if (mode == OrderMode.kitchen) ...items.map((item) => Padding(padding: const EdgeInsets.only(bottom: 3), child: Text('${item['quantity']} × ${item['name']}', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)))),
+          OrderControls(id: doc.id, data: data, user: user),
+        ]),
+      ),
+    );
   }
 }
 
@@ -1745,7 +1914,7 @@ class _ManagerHomeState2 extends State<ManagerHome> {
           DeletionRequestsSection(orders: allOrders.where((doc) => doc.data()['deleteRequested'] == true).toList(), user: widget.user),
           SalesHeatMap(orders: allOrders),
           const SizedBox(height: 14), Text('Pedidos abiertos', style: Theme.of(context).textTheme.titleLarge),
-          ...open.map((doc) => OrderCard(doc: doc, user: widget.user, mode: OrderMode.kitchen)),
+          ...open.map((doc) => ImprovedOrderCard(doc: doc, user: widget.user, mode: OrderMode.kitchen)),
           ClosedOrdersSection(orders: closed, user: widget.user),
           const SizedBox(height: 14), Text('Productos más vendidos', style: Theme.of(context).textTheme.titleLarge),
           ...analysis.topProducts.map((item) => ListTile(title: Text(item.name), trailing: Text('${item.quantity} und.'))),
