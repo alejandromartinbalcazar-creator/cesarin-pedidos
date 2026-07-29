@@ -27,8 +27,81 @@ final dateTimeFormat = DateFormat('dd/MM · HH:mm', 'es_PE');
 final appTextScale = ValueNotifier<double>(1.15);
 final profilePhotoRefresh =
     ValueNotifier<int>(DateTime.now().millisecondsSinceEpoch);
-const appVersion = 'v0.9.6 · 28 jul 2026';
+const appVersion = 'v0.9.7 · 29 jul 2026';
 const avatarOptions = ['🧔', '👨', '👨‍🍳', '👨‍💼', '👨‍🎓', '👩', '👩‍🍳'];
+
+const versionNotes = <VersionNote>[
+  VersionNote(
+    version: 'v0.9.7',
+    date: '29 jul 2026',
+    changes: [
+      'Se agregó historial de correcciones: quién editó, cuándo y qué productos cambió.',
+      'Gerencia ahora revisa el detalle completo y confirma antes de eliminar un pedido.',
+    ],
+  ),
+  VersionNote(
+    version: 'v0.9.6',
+    date: '28 jul 2026',
+    changes: [
+      'El cobro en efectivo registra monto recibido y vuelto entregado.',
+      'El detalle conserva el registro de un cobro previo si Gerencia reabre el pedido.',
+      'El acceso directo de la app se identifica como App Cesarín.',
+    ],
+  ),
+  VersionNote(
+    version: 'v0.9.5',
+    date: '28 jul 2026',
+    changes: [
+      'El mapa de calor muestra días sin ventas en blanco y permite cambiar de año.',
+    ],
+  ),
+  VersionNote(
+    version: 'v0.9.4',
+    date: '28 jul 2026',
+    changes: [
+      'Se mejoraron los íconos visuales de las categorías de productos.',
+    ],
+  ),
+  VersionNote(
+    version: 'v0.9.3',
+    date: '28 jul 2026',
+    changes: [
+      'Los tamales de chancho y pollo pasaron a costar S/ 6.00.',
+      'Cocina recibió mejoras para las alertas de nuevos pedidos.',
+    ],
+  ),
+  VersionNote(
+    version: 'v0.9.2',
+    date: '27 jul 2026',
+    changes: [
+      'El botón Atrás de Android vuelve a categorías sin perder el pedido en curso.',
+    ],
+  ),
+  VersionNote(
+    version: 'v0.9.1',
+    date: '27 jul 2026',
+    changes: [
+      'El menú de productos se organizó en categorías visuales y búsqueda inteligente.',
+    ],
+  ),
+  VersionNote(
+    version: 'v0.9.0',
+    date: '27 jul 2026',
+    changes: [
+      'Se agregó Porción de chicharrón y filtros para ordenar los pedidos.',
+      'Se mejoró el acceso directo a las vistas según los roles del usuario.',
+    ],
+  ),
+];
+
+class VersionNote {
+  const VersionNote(
+      {required this.version, required this.date, required this.changes});
+
+  final String version;
+  final String date;
+  final List<String> changes;
+}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -109,6 +182,55 @@ Widget Link(
     openExternalUrl(uri.toString());
   };
   return Builder(builder: (context) => builder(context, followLink));
+}
+
+void showVersionHistory(BuildContext context) {
+  showDialog<void>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+            title: const Text('Historial de versiones'),
+            content: SizedBox(
+              width: 520,
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Conoce las mejoras que se han incorporado a App Cesarín.'),
+                    const SizedBox(height: 12),
+                    for (final note in versionNotes) ...[
+                      Text('${note.version} · ${note.date}',
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 4),
+                      for (final change in note.changes)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Padding(
+                                padding: EdgeInsets.only(top: 5),
+                                child: Icon(Icons.circle, size: 6),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(child: Text(change)),
+                            ],
+                          ),
+                        ),
+                      const SizedBox(height: 12),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(dialog),
+                  child: const Text('Cerrar')),
+            ],
+          ));
 }
 
 class VersionMonitor extends StatefulWidget {
@@ -915,13 +1037,20 @@ class _RoleHubState extends State<RoleHub> {
             ),
           ),
         ),
-        bottomNavigationBar: const SafeArea(
+        bottomNavigationBar: SafeArea(
           child: Padding(
-            padding: EdgeInsets.all(12),
-            child: Text(
-              appVersion,
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: Colors.black54),
+            padding: const EdgeInsets.all(12),
+            child: Semantics(
+              button: true,
+              label: 'Ver historial de versiones',
+              child: GestureDetector(
+                onTap: () => showVersionHistory(context),
+                child: const Text(
+                  appVersion,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: Colors.black54),
+                ),
+              ),
             ),
           ),
         ),
