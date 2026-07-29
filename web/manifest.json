@@ -1,11 +1,11 @@
 {
-    "name": "cesarin_pedidos",
-    "short_name": "cesarin_pedidos",
+    "name": "App Cesarín",
+    "short_name": "App Cesarín",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Registro de pedidos del restaurante Cesarín.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
