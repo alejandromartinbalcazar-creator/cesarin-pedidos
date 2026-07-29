@@ -2592,6 +2592,50 @@ class _OrderEditorState2 extends State<OrderEditor> {
     name.dispose();
   }
 
+  Map<String, int> itemQuantities(Iterable<dynamic> rawItems) {
+    final result = <String, int>{};
+    for (final rawItem in rawItems) {
+      if (rawItem is! Map) continue;
+      final name = rawItem['name']?.toString() ?? '';
+      if (name.isEmpty) continue;
+      result[name] = (rawItem['quantity'] as num?)?.toInt() ?? 0;
+    }
+    return result;
+  }
+
+  List<String> changesForAudit(List<dynamic> newItems, String location) {
+    final previous = widget.initial;
+    if (previous == null) return const [];
+    final changes = <String>[];
+    final before = itemQuantities(previous['items'] as List? ?? const []);
+    final after = itemQuantities(newItems);
+    for (final name in after.keys) {
+      final oldQuantity = before[name];
+      final newQuantity = after[name]!;
+      if (oldQuantity == null) {
+        changes.add('Agregó $newQuantity × $name');
+      } else if (oldQuantity != newQuantity) {
+        changes.add('$name: $oldQuantity → $newQuantity unidades');
+      }
+    }
+    for (final name in before.keys) {
+      if (!after.containsKey(name)) {
+        changes.add('Quitó ${before[name]} × $name');
+      }
+    }
+    if (location != orderLocation(previous)) {
+      changes.add('Cambió ubicación a $location');
+    }
+    final previousNotes = readOrderText(previous, 'notes');
+    final currentNotes = notes.text.trim();
+    if (previousNotes != currentNotes) {
+      changes.add(currentNotes.isEmpty
+          ? 'Quitó las notas para cocina'
+          : 'Actualizó las notas para cocina');
+    }
+    return changes;
+  }
+
   Future<void> save() async {
     final location = table.text.trim();
     if (location.isEmpty || quantities.isEmpty) {
@@ -2609,7 +2653,7 @@ class _OrderEditorState2 extends State<OrderEditor> {
               'subtotal': product.price * quantities[product.name]!
             })
         .toList();
-    final data = {
+    final data = <String, dynamic>{
       'tableLabel': location,
       'customerName': widget.customerName ?? widget.initial?['customerName'],
       'customerAddress':
@@ -2635,8 +2679,21 @@ class _OrderEditorState2 extends State<OrderEditor> {
       final orders = FirebaseFirestore.instance.collection('orders');
       if (widget.orderId == null)
         await orders.add({...data, 'createdAt': FieldValue.serverTimestamp()});
-      else
+      else {
+        final changes = changesForAudit(items, location);
+        if (changes.isNotEmpty) {
+          data['auditTrail'] = FieldValue.arrayUnion([
+            {
+              'type': 'edit',
+              'actorName': widget.user.name,
+              'actorAvatar': widget.user.avatar,
+              'at': Timestamp.now(),
+              'changes': changes,
+            }
+          ]);
+        }
         await orders.doc(widget.orderId).update(data);
+      }
       if (mounted) Navigator.pop(context, true);
     } catch (error) {
       if (mounted) {
@@ -3105,7 +3162,7 @@ class OrderDetail extends StatelessWidget {
         PopupMenuButton<String>(
             tooltip: 'Más opciones',
             onSelected: (value) {
-              if (value == 'delete') confirmOrderDelete(context, doc.id);
+              if (value == 'delete') confirmOrderDelete(context, doc.id, data);
               if (value == 'mark') requestOrderDeletion(context, doc.id, user);
             },
             itemBuilder: (_) => [
@@ -3125,6 +3182,8 @@ class OrderDetail extends StatelessWidget {
       ]),
       body: ListView(padding: const EdgeInsets.all(14), children: [
         AuditLine(data: data),
+        if ((data['auditTrail'] as List? ?? []).isNotEmpty)
+          OrderAuditHistory(data: data),
         if (marked)
           const Padding(
               padding: EdgeInsets.only(top: 8),
@@ -3283,6 +3342,55 @@ class AuditLine extends StatelessWidget {
             if (data['readyAt'] != null)
               Text('Pedido listo: ${formatTimestamp(data['readyAt'])}')
           ])));
+}
+
+class OrderAuditHistory extends StatelessWidget {
+  const OrderAuditHistory({super.key, required this.data});
+
+  final Map<String, dynamic> data;
+
+  @override
+  Widget build(BuildContext context) {
+    final entries = (data['auditTrail'] as List? ?? [])
+        .whereType<Map>()
+        .map((entry) => Map<String, dynamic>.from(entry))
+        .toList()
+      ..sort((left, right) {
+        final leftAt = left['at'];
+        final rightAt = right['at'];
+        final leftDate = leftAt is Timestamp
+            ? leftAt.toDate()
+            : DateTime.fromMillisecondsSinceEpoch(0);
+        final rightDate = rightAt is Timestamp
+            ? rightAt.toDate()
+            : DateTime.fromMillisecondsSinceEpoch(0);
+        return rightDate.compareTo(leftDate);
+      });
+    return Card(
+      child: ExpansionTile(
+        leading: const Icon(Icons.history),
+        title: Text('Historial de correcciones (${entries.length})'),
+        subtitle: const Text('Cambios registrados en este pedido'),
+        children: entries
+            .map((entry) {
+              final changes = (entry['changes'] as List? ?? [])
+                  .map((change) => change.toString())
+                  .toList();
+              final editor = firstName(entry['actorName']);
+              return ListTile(
+                leading: CircleAvatar(
+                    radius: 18,
+                    child: Text(editor.isEmpty ? '?' : editor[0].toUpperCase())),
+                title: Text('Editó: $editor'),
+                subtitle: Text(
+                    '${formatTimestamp(entry['at'])}${changes.isEmpty ? '' : '\n${changes.map((change) => '• $change').join('\n')}'}'),
+                isThreeLine: changes.length > 1,
+              );
+            })
+            .toList(),
+      ),
+    );
+  }
 }
 
 class PaymentTracking extends StatelessWidget {
@@ -3952,21 +4060,70 @@ Future<void> requestOrderDeletion(
     snack(context, 'Pedido marcado para revisión de Gerencia.');
 }
 
-Future<void> confirmOrderDelete(BuildContext context, String id) async {
+Future<void> confirmOrderDelete(
+    BuildContext context, String id, Map<String, dynamic> data) async {
+  var understood = false;
   final accepted = await showDialog<bool>(
       context: context,
-      builder: (dialog) => AlertDialog(
-              title: const Text('¿Borrar pedido?'),
-              content: const Text(
-                  'Esta acción elimina el pedido de forma definitiva.'),
-              actions: [
-                TextButton(
-                    onPressed: () => Navigator.pop(dialog, false),
-                    child: const Text('Cancelar')),
-                FilledButton(
-                    onPressed: () => Navigator.pop(dialog, true),
-                    child: const Text('Borrar'))
-              ]));
+      builder: (dialog) => StatefulBuilder(
+            builder: (context, setDialogState) => AlertDialog(
+                title: const Text('Eliminar este pedido'),
+                content: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                          'Revisa los datos antes de eliminar. Esta acción no se puede deshacer.'),
+                      const SizedBox(height: 12),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                            color: CesarinColors.peach,
+                            borderRadius: BorderRadius.circular(12)),
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(orderLocation(data),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium
+                                      ?.copyWith(fontWeight: FontWeight.w800)),
+                              Text('Creó: ${creator(data)} · ${formatTimestamp(data['createdAt'])}'),
+                              Text('Estado: ${data['status'] == 'closed' ? 'Cerrado' : 'Abierto'}'),
+                              const SizedBox(height: 6),
+                              ...((data['items'] as List? ?? []).map((item) =>
+                                  Text('${item['quantity']} × ${item['name']}'))),
+                              const Divider(),
+                              Text('Total: ${soles.format((data['total'] as num? ?? 0).toDouble())}',
+                                  style: const TextStyle(fontWeight: FontWeight.w800)),
+                            ]),
+                      ),
+                      const SizedBox(height: 8),
+                      CheckboxListTile(
+                          contentPadding: EdgeInsets.zero,
+                          value: understood,
+                          onChanged: (value) =>
+                              setDialogState(() => understood = value ?? false),
+                          title: const Text(
+                              'Entiendo que eliminaré este pedido definitivamente.')),
+                    ],
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(dialog, false),
+                      child: const Text('Cancelar')),
+                  FilledButton(
+                      style: FilledButton.styleFrom(
+                          backgroundColor: Colors.red.shade700),
+                      onPressed: understood
+                          ? () => Navigator.pop(dialog, true)
+                          : null,
+                      child: const Text('Eliminar pedido'))
+                ]),
+          ));
   if (accepted == true) {
     await FirebaseFirestore.instance.collection('orders').doc(id).delete();
     if (context.mounted) {
