@@ -1,7 +1,7 @@
 name: cesarin_pedidos
 description: Registro de pedidos para restaurante Cesarín.
 publish_to: none
-version: 0.9.2+22
+version: 0.9.3+23
 
 environment:
   sdk: '>=3.3.0 <4.0.0'

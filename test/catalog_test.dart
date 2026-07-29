@@ -2,6 +2,11 @@ import 'package:cesarin_pedidos/catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('los tamales regulares cuestan seis soles', () {
+    expect(catalog.singleWhere((product) => product.name == 'Tamal de chancho').price, 6);
+    expect(catalog.singleWhere((product) => product.name == 'Tamal de pollo').price, 6);
+  });
+
   test('el catálogo inicial tiene productos y precios positivos', () {
     expect(catalog, isNotEmpty);
     expect(catalog.every((product) => product.price > 0), isTrue);

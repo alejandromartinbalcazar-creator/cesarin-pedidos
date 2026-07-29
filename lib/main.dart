@@ -16,27 +16,37 @@ import 'catalog.dart';
 import 'design_system.dart';
 import 'firebase_options.dart';
 import 'reload_stub.dart' if (dart.library.html) 'reload_web.dart';
-import 'kitchen_sound_stub.dart' if (dart.library.html) 'kitchen_sound_web.dart';
+import 'kitchen_sound_stub.dart'
+    if (dart.library.html) 'kitchen_sound_web.dart';
 import 'open_url_stub.dart' if (dart.library.html) 'open_url_web.dart';
 import 'pdf_download_stub.dart' if (dart.library.html) 'pdf_download_web.dart';
 
-final soles = NumberFormat.currency(locale: 'es_PE', symbol: 'S/ ', decimalDigits: 2);
+final soles =
+    NumberFormat.currency(locale: 'es_PE', symbol: 'S/ ', decimalDigits: 2);
 final dateTimeFormat = DateFormat('dd/MM · HH:mm', 'es_PE');
 final appTextScale = ValueNotifier<double>(1.15);
-final profilePhotoRefresh = ValueNotifier<int>(DateTime.now().millisecondsSinceEpoch);
-const appVersion = 'v0.9.2 · 27 jul 2026';
+final profilePhotoRefresh =
+    ValueNotifier<int>(DateTime.now().millisecondsSinceEpoch);
+const appVersion = 'v0.9.3 · 28 jul 2026';
 const avatarOptions = ['🧔', '👨', '👨‍🍳', '👨‍💼', '👨‍🎓', '👩', '👩‍🍳'];
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('es_PE');
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  ErrorWidget.builder = (details) => Material(child: Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('Ocurrió un error.\n${details.exceptionAsString()}\n$appVersion', textAlign: TextAlign.center))));
+  ErrorWidget.builder = (details) => Material(
+      child: Center(
+          child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                  'Ocurrió un error.\n${details.exceptionAsString()}\n$appVersion',
+                  textAlign: TextAlign.center))));
   runApp(const CesarinApp());
 }
 
 const bootstrapManagerEmail = 'alejandromartinbalcazar@gmail.com';
-const sheetsUrl = 'https://docs.google.com/spreadsheets/d/1asP1lHkTWa24-RdbUDogZa82-qvco9A091DVP2p1AZ4/edit?gid=0#gid=0';
+const sheetsUrl =
+    'https://docs.google.com/spreadsheets/d/1asP1lHkTWa24-RdbUDogZa82-qvco9A091DVP2p1AZ4/edit?gid=0#gid=0';
 
 String cacheBustedPhotoUrl(String photoUrl, int refresh) {
   final uri = Uri.tryParse(photoUrl);
@@ -87,66 +97,121 @@ Future<void> syncGoogleProfile(
   profilePhotoRefresh.value = DateTime.now().millisecondsSinceEpoch;
 }
 
-class LinkTarget { static const blank = '_blank'; }
-Widget Link({required Uri uri, Object? target, required Widget Function(BuildContext, VoidCallback?) builder}) {
-  final followLink = () { openExternalUrl(uri.toString()); };
+class LinkTarget {
+  static const blank = '_blank';
+}
+
+Widget Link(
+    {required Uri uri,
+    Object? target,
+    required Widget Function(BuildContext, VoidCallback?) builder}) {
+  final followLink = () {
+    openExternalUrl(uri.toString());
+  };
   return Builder(builder: (context) => builder(context, followLink));
 }
 
 class VersionMonitor extends StatefulWidget {
   const VersionMonitor({super.key, required this.child});
   final Widget child;
-  @override State<VersionMonitor> createState() => _VersionMonitorState();
+  @override
+  State<VersionMonitor> createState() => _VersionMonitorState();
 }
+
 class _VersionMonitorState extends State<VersionMonitor> {
   Timer? timer;
-  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? versionSubscription;
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>?
+      versionSubscription;
   bool showing = false;
-  @override void initState() {
+  @override
+  void initState() {
     super.initState();
     checkVersion();
     timer = Timer.periodic(const Duration(minutes: 1), (_) => checkVersion());
-    versionSubscription = FirebaseFirestore.instance.collection('appConfig').doc('version').snapshots().listen((snapshot) {
+    versionSubscription = FirebaseFirestore.instance
+        .collection('appConfig')
+        .doc('version')
+        .snapshots()
+        .listen((snapshot) {
       final remote = snapshot.data()?['version']?.toString();
       if (remote != null) showUpdate(remote);
     });
   }
-  @override void dispose() { timer?.cancel(); versionSubscription?.cancel(); super.dispose(); }
+
+  @override
+  void dispose() {
+    timer?.cancel();
+    versionSubscription?.cancel();
+    super.dispose();
+  }
+
   Future<void> checkVersion() async {
     try {
-      final uri = Uri.base.resolve('version.json?check=${DateTime.now().millisecondsSinceEpoch}');
+      final uri = Uri.base.resolve(
+          'version.json?check=${DateTime.now().millisecondsSinceEpoch}');
       final response = await http.get(uri);
-      final remote = RegExp(r'"version"\s*:\s*"([^"]+)"').firstMatch(response.body)?.group(1);
+      final remote = RegExp(r'"version"\s*:\s*"([^"]+)"')
+          .firstMatch(response.body)
+          ?.group(1);
       if (remote != null) showUpdate(remote);
     } catch (_) {}
   }
+
   Future<void> showUpdate(String remote) async {
     if (!mounted || showing || !isNewerVersion(remote, appVersion)) return;
     showing = true;
-    final update = await showDialog<bool>(context: context, barrierDismissible: false, builder: (dialog) => AlertDialog(title: const Text('Hay una nueva versión disponible'), content: Text('Estás usando $appVersion. La versión $remote ya está lista.'), actions: [TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Más tarde')), FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Actualizar'))]));
+    final update = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialog) => AlertDialog(
+                title: const Text('Hay una nueva versión disponible'),
+                content: Text(
+                    'Estás usando $appVersion. La versión $remote ya está lista.'),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(dialog, false),
+                      child: const Text('Más tarde')),
+                  FilledButton(
+                      onPressed: () => Navigator.pop(dialog, true),
+                      child: const Text('Actualizar'))
+                ]));
     showing = false;
     if (update == true) reloadApp();
   }
-  @override Widget build(BuildContext context) => widget.child;
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 bool isNewerVersion(String remote, String local) {
   List<int>? parse(String value) {
     final match = RegExp(r'v?(\d+)\.(\d+)\.(\d+)').firstMatch(value);
     if (match == null) return null;
-    return [int.parse(match.group(1)!), int.parse(match.group(2)!), int.parse(match.group(3)!)];
+    return [
+      int.parse(match.group(1)!),
+      int.parse(match.group(2)!),
+      int.parse(match.group(3)!)
+    ];
   }
+
   final remoteParts = parse(remote);
   final localParts = parse(local);
   if (remoteParts == null || localParts == null) return remote != local;
   for (var index = 0; index < remoteParts.length; index++) {
-    if (remoteParts[index] != localParts[index]) return remoteParts[index] > localParts[index];
+    if (remoteParts[index] != localParts[index])
+      return remoteParts[index] > localParts[index];
   }
   return false;
 }
 
 class AppUser {
-  const AppUser({required this.uid, required this.name, required this.roles, this.activeRole, this.photoUrl, this.defaultRole});
+  const AppUser(
+      {required this.uid,
+      required this.name,
+      required this.roles,
+      this.activeRole,
+      this.photoUrl,
+      this.defaultRole});
   final String uid;
   final String name;
   final List<String> roles;
@@ -154,7 +219,13 @@ class AppUser {
   final String? photoUrl;
   final String? defaultRole;
   String get role => activeRole ?? roles.first;
-  AppUser forRole(String value) => AppUser(uid: uid, name: name, roles: roles, activeRole: value, photoUrl: photoUrl, defaultRole: defaultRole);
+  AppUser forRole(String value) => AppUser(
+      uid: uid,
+      name: name,
+      roles: roles,
+      activeRole: value,
+      photoUrl: photoUrl,
+      defaultRole: defaultRole);
   String get avatar => '👤';
 }
 
@@ -162,40 +233,72 @@ class CesarinApp extends StatelessWidget {
   const CesarinApp({super.key});
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'Cesarín Pedidos', debugShowCheckedModeBanner: false, locale: const Locale('es', 'PE'), supportedLocales: const [Locale('es', 'PE'), Locale('es')], localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    theme: buildCesarinTheme(),
-    builder: (context, child) => ValueListenableBuilder<double>(valueListenable: appTextScale, builder: (context, modeScale, _) { final media = MediaQuery.of(context); final systemScale = media.textScaler.scale(16) / 16; return MediaQuery(data: media.copyWith(textScaler: TextScaler.linear(systemScale * modeScale)), child: child!); }),
-    home: const AuthGate(),
-  );
+        title: 'Cesarín Pedidos',
+        debugShowCheckedModeBanner: false,
+        locale: const Locale('es', 'PE'),
+        supportedLocales: const [Locale('es', 'PE'), Locale('es')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        theme: buildCesarinTheme(),
+        builder: (context, child) => ValueListenableBuilder<double>(
+            valueListenable: appTextScale,
+            builder: (context, modeScale, _) {
+              final media = MediaQuery.of(context);
+              final systemScale = media.textScaler.scale(16) / 16;
+              return MediaQuery(
+                  data: media.copyWith(
+                      textScaler: TextScaler.linear(systemScale * modeScale)),
+                  child: child!);
+            }),
+        home: const AuthGate(),
+      );
 }
 
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
   @override
   Widget build(BuildContext context) => StreamBuilder<User?>(
-    stream: FirebaseAuth.instance.userChanges(),
-    builder: (context, auth) {
-      if (!auth.hasData) return const GoogleSignInScreen();
-      final account = auth.data!;
-      return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-        stream: FirebaseFirestore.instance.collection('users').doc(account.uid).snapshots(),
-        builder: (context, profile) {
-          if (!profile.hasData) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-          if (!profile.data!.exists) return RoleRequestScreen(account: account);
-          final data = profile.data!.data()!;
-          if (data['status'] != 'approved') return PendingScreen(data: data);
-          final desiredScale = data['fontSizeMode'] == 'normal' ? 1.0 : 1.15;
-          if (appTextScale.value != desiredScale) WidgetsBinding.instance.addPostFrameCallback((_) { appTextScale.value = desiredScale; });
-          final rawRoles = data['roles'] as List? ?? [data['role'] ?? 'waiter'];
-          final user = AppUser(uid: account.uid, name: data['name']?.toString() ?? account.displayName ?? 'Usuario', roles: rawRoles.map((x) => x.toString()).toList(), photoUrl: data['photoUrl']?.toString(), defaultRole: data['defaultRole']?.toString());
-          return GoogleProfileSync(
-            account: account,
-            child: VersionMonitor(child: RoleHub(user: user)),
+        stream: FirebaseAuth.instance.userChanges(),
+        builder: (context, auth) {
+          if (!auth.hasData) return const GoogleSignInScreen();
+          final account = auth.data!;
+          return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+            stream: FirebaseFirestore.instance
+                .collection('users')
+                .doc(account.uid)
+                .snapshots(),
+            builder: (context, profile) {
+              if (!profile.hasData)
+                return const Scaffold(
+                    body: Center(child: CircularProgressIndicator()));
+              if (!profile.data!.exists)
+                return RoleRequestScreen(account: account);
+              final data = profile.data!.data()!;
+              if (data['status'] != 'approved')
+                return PendingScreen(data: data);
+              final desiredScale =
+                  data['fontSizeMode'] == 'normal' ? 1.0 : 1.15;
+              if (appTextScale.value != desiredScale)
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  appTextScale.value = desiredScale;
+                });
+              final rawRoles =
+                  data['roles'] as List? ?? [data['role'] ?? 'waiter'];
+              final user = AppUser(
+                  uid: account.uid,
+                  name: data['name']?.toString() ??
+                      account.displayName ??
+                      'Usuario',
+                  roles: rawRoles.map((x) => x.toString()).toList(),
+                  photoUrl: data['photoUrl']?.toString(),
+                  defaultRole: data['defaultRole']?.toString());
+              return GoogleProfileSync(
+                account: account,
+                child: VersionMonitor(child: RoleHub(user: user)),
+              );
+            },
           );
         },
       );
-    },
-  );
 }
 
 class GoogleProfileSync extends StatefulWidget {
@@ -300,7 +403,8 @@ class _AccessScreenState extends State<AccessScreen> {
 
 class GoogleSignInScreen extends StatefulWidget {
   const GoogleSignInScreen({super.key});
-  @override State<GoogleSignInScreen> createState() => _GoogleSignInScreenState();
+  @override
+  State<GoogleSignInScreen> createState() => _GoogleSignInScreenState();
 }
 
 class _GoogleSignInScreenState extends State<GoogleSignInScreen> {
@@ -315,72 +419,75 @@ class _GoogleSignInScreenState extends State<GoogleSignInScreen> {
       if (mounted) setState(() => loading = false);
     }
   }
+
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
-          child: Padding(
-            padding: const EdgeInsets.all(CesarinSpacing.lg),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Spacer(),
-                Center(
-                  child: Container(
-                    width: 92,
-                    height: 92,
-                    decoration: const BoxDecoration(
-                      color: CesarinColors.gold,
-                      shape: BoxShape.circle,
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: Padding(
+                padding: const EdgeInsets.all(CesarinSpacing.lg),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Spacer(),
+                    Center(
+                      child: Container(
+                        width: 92,
+                        height: 92,
+                        decoration: const BoxDecoration(
+                          color: CesarinColors.gold,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.restaurant,
+                          size: 50,
+                          color: CesarinColors.espresso,
+                        ),
+                      ),
                     ),
-                    child: const Icon(
-                      Icons.restaurant,
-                      size: 50,
-                      color: CesarinColors.espresso,
+                    const SizedBox(height: CesarinSpacing.lg),
+                    Text(
+                      'Cesarín Pedidos',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.headlineMedium,
                     ),
-                  ),
+                    const SizedBox(height: CesarinSpacing.xs),
+                    const Text(
+                      'Ingresa con tu cuenta de Google para registrar tu identidad y foto.',
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: CesarinSpacing.lg),
+                    FilledButton.icon(
+                      onPressed: loading ? null : signIn,
+                      icon: const Icon(Icons.login),
+                      label: Text(
+                        loading ? 'Ingresando...' : 'Ingresar con Google',
+                      ),
+                    ),
+                    const Spacer(),
+                    const Text(
+                      appVersion,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 12, color: Colors.black54),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: CesarinSpacing.lg),
-                Text(
-                  'Cesarín Pedidos',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
-                const SizedBox(height: CesarinSpacing.xs),
-                const Text(
-                  'Ingresa con tu cuenta de Google para registrar tu identidad y foto.',
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: CesarinSpacing.lg),
-                FilledButton.icon(
-                  onPressed: loading ? null : signIn,
-                  icon: const Icon(Icons.login),
-                  label: Text(
-                    loading ? 'Ingresando...' : 'Ingresar con Google',
-                  ),
-                ),
-                const Spacer(),
-                const Text(
-                  appVersion,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: Colors.black54),
-                ),
-              ],
+              ),
             ),
           ),
         ),
-      ),
-    ),
-  );
+      );
 }
 
 class RoleRequestScreen extends StatefulWidget {
   const RoleRequestScreen({super.key, required this.account});
   final User account;
-  @override State<RoleRequestScreen> createState() => _RoleRequestScreenState();
+  @override
+  State<RoleRequestScreen> createState() => _RoleRequestScreenState();
 }
+
 class _RoleRequestScreenState extends State<RoleRequestScreen> {
   String role = 'waiter';
   bool saving = false;
@@ -389,7 +496,10 @@ class _RoleRequestScreenState extends State<RoleRequestScreen> {
     final email = widget.account.email?.toLowerCase();
     final manager = email == bootstrapManagerEmail;
     try {
-      await FirebaseFirestore.instance.collection('users').doc(widget.account.uid).set({
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(widget.account.uid)
+          .set({
         'name': widget.account.displayName ?? email ?? 'Usuario',
         'email': email,
         'photoUrl': widget.account.photoURL,
@@ -406,13 +516,21 @@ class _RoleRequestScreenState extends State<RoleRequestScreen> {
       if (mounted) setState(() => saving = false);
     }
   }
-  @override Widget build(BuildContext context) {
-    final manager = widget.account.email?.toLowerCase() == bootstrapManagerEmail;
+
+  @override
+  Widget build(BuildContext context) {
+    final manager =
+        widget.account.email?.toLowerCase() == bootstrapManagerEmail;
     return Scaffold(
-      appBar: AppBar(actions: [IconButton(onPressed: () => FirebaseAuth.instance.signOut(), icon: const Icon(Icons.logout))]),
+      appBar: AppBar(actions: [
+        IconButton(
+            onPressed: () => FirebaseAuth.instance.signOut(),
+            icon: const Icon(Icons.logout))
+      ]),
       body: Padding(
         padding: const EdgeInsets.all(24),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const Spacer(),
           ProfileAvatar(photoUrl: widget.account.photoURL, radius: 38),
           const SizedBox(height: 14),
@@ -422,13 +540,29 @@ class _RoleRequestScreenState extends State<RoleRequestScreen> {
             style: Theme.of(context).textTheme.headlineSmall,
           ),
           const SizedBox(height: 10),
-          Text(manager ? 'Esta cuenta será configurada como Gerencia inicial.' : 'Solicita el rol con el que trabajarás. Gerencia deberá aprobarlo antes de ingresar.', textAlign: TextAlign.center),
+          Text(
+              manager
+                  ? 'Esta cuenta será configurada como Gerencia inicial.'
+                  : 'Solicita el rol con el que trabajarás. Gerencia deberá aprobarlo antes de ingresar.',
+              textAlign: TextAlign.center),
           if (!manager) ...[
             const SizedBox(height: 20),
-            SegmentedButton<String>(segments: const [ButtonSegment(value: 'waiter', label: Text('Mesero')), ButtonSegment(value: 'kitchen', label: Text('Cocina')), ButtonSegment(value: 'manager', label: Text('Gerencia'))], selected: {role}, onSelectionChanged: (v) => setState(() => role = v.first)),
+            SegmentedButton<String>(segments: const [
+              ButtonSegment(value: 'waiter', label: Text('Mesero')),
+              ButtonSegment(value: 'kitchen', label: Text('Cocina')),
+              ButtonSegment(value: 'manager', label: Text('Gerencia'))
+            ], selected: {
+              role
+            }, onSelectionChanged: (v) => setState(() => role = v.first)),
           ],
           const SizedBox(height: 22),
-          FilledButton(onPressed: saving ? null : requestAccess, child: Text(saving ? 'Enviando...' : manager ? 'Configurar Gerencia' : 'Solicitar aprobación')),
+          FilledButton(
+              onPressed: saving ? null : requestAccess,
+              child: Text(saving
+                  ? 'Enviando...'
+                  : manager
+                      ? 'Configurar Gerencia'
+                      : 'Solicitar aprobación')),
           const Spacer(),
         ]),
       ),
@@ -439,18 +573,30 @@ class _RoleRequestScreenState extends State<RoleRequestScreen> {
 class PendingScreen extends StatelessWidget {
   const PendingScreen({super.key, required this.data});
   final Map<String, dynamic> data;
-  @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(actions: [IconButton(onPressed: () => FirebaseAuth.instance.signOut(), icon: const Icon(Icons.logout))]),
-    body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
-      ProfileAvatar(photoUrl: data['photoUrl']?.toString(), radius: 38),
-      const SizedBox(height: 16),
-      Text('Solicitud enviada', style: Theme.of(context).textTheme.headlineSmall),
-      const SizedBox(height: 8),
-      Text('Tu solicitud para ${roleLabel(data['requestedRole'])} está pendiente de aprobación por Gerencia.', textAlign: TextAlign.center),
-      const SizedBox(height: 18),
-      const CircularProgressIndicator(),
-    ]))),
-  );
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(actions: [
+          IconButton(
+              onPressed: () => FirebaseAuth.instance.signOut(),
+              icon: const Icon(Icons.logout))
+        ]),
+        body: Center(
+            child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  ProfileAvatar(
+                      photoUrl: data['photoUrl']?.toString(), radius: 38),
+                  const SizedBox(height: 16),
+                  Text('Solicitud enviada',
+                      style: Theme.of(context).textTheme.headlineSmall),
+                  const SizedBox(height: 8),
+                  Text(
+                      'Tu solicitud para ${roleLabel(data['requestedRole'])} está pendiente de aprobación por Gerencia.',
+                      textAlign: TextAlign.center),
+                  const SizedBox(height: 18),
+                  const CircularProgressIndicator(),
+                ]))),
+      );
 }
 
 class ProfileAvatar extends StatelessWidget {
@@ -459,43 +605,45 @@ class ProfileAvatar extends StatelessWidget {
   final double radius;
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<int>(
-    valueListenable: profilePhotoRefresh,
-    builder: (context, refresh, _) => CircleAvatar(
-      radius: radius,
-      backgroundColor: Colors.white,
-      child: ClipOval(
-        child: photoUrl != null && photoUrl!.isNotEmpty
-            ? Image.network(
-                cacheBustedPhotoUrl(photoUrl!, refresh),
-                width: radius * 2,
-                height: radius * 2,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) =>
-                    Icon(Icons.person, size: radius),
-              )
-            : Icon(Icons.person, size: radius),
-      ),
-    ),
-  );
+        valueListenable: profilePhotoRefresh,
+        builder: (context, refresh, _) => CircleAvatar(
+          radius: radius,
+          backgroundColor: Colors.white,
+          child: ClipOval(
+            child: photoUrl != null && photoUrl!.isNotEmpty
+                ? Image.network(
+                    cacheBustedPhotoUrl(photoUrl!, refresh),
+                    width: radius * 2,
+                    height: radius * 2,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) =>
+                        Icon(Icons.person, size: radius),
+                  )
+                : Icon(Icons.person, size: radius),
+          ),
+        ),
+      );
 }
+
 class UserTitle extends StatelessWidget {
   const UserTitle({super.key, required this.user, required this.label});
   final AppUser user;
   final String label;
   @override
   Widget build(BuildContext context) => Row(
-    children: [
-      ProfileAvatar(photoUrl: user.photoUrl, radius: 15),
-      const SizedBox(width: 8),
-      Expanded(
-        child: Text(
-          '$label: ${firstName(user.name)}',
-          overflow: TextOverflow.ellipsis,
-        ),
-      ),
-    ],
-  );
+        children: [
+          ProfileAvatar(photoUrl: user.photoUrl, radius: 15),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              '$label: ${firstName(user.name)}',
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      );
 }
+
 String firstName(dynamic value) {
   final name = value?.toString().trim() ?? '';
   if (name.isEmpty) return 'Usuario';
@@ -508,7 +656,11 @@ String auditFirstName(dynamic value) {
   return firstName(name);
 }
 
-String roleLabel(dynamic role) => switch (role) { 'kitchen' => 'Cocina', 'manager' => 'Gerencia', _ => 'Mesero' };
+String roleLabel(dynamic role) => switch (role) {
+      'kitchen' => 'Cocina',
+      'manager' => 'Gerencia',
+      _ => 'Mesero'
+    };
 
 class RoleHub extends StatefulWidget {
   const RoleHub({super.key, required this.user});
@@ -528,15 +680,15 @@ class _RoleHubState extends State<RoleHub> {
   }
 
   Widget roleHome(String role) => switch (role) {
-    'kitchen' => KitchenHome(user: widget.user.forRole('kitchen')),
-    'manager' => ManagerHome(user: widget.user.forRole('manager')),
-    _ => WaiterHome(user: widget.user.forRole('waiter')),
-  };
+        'kitchen' => KitchenHome(user: widget.user.forRole('kitchen')),
+        'manager' => ManagerHome(user: widget.user.forRole('manager')),
+        _ => WaiterHome(user: widget.user.forRole('waiter')),
+      };
 
   Future<void> saveDefaultRole(String? role) => FirebaseFirestore.instance
-      .collection('users')
-      .doc(widget.user.uid)
-      .update({
+          .collection('users')
+          .doc(widget.user.uid)
+          .update({
         'defaultRole': role ?? FieldValue.delete(),
         'updatedAt': FieldValue.serverTimestamp(),
       });
@@ -549,7 +701,8 @@ class _RoleHubState extends State<RoleHub> {
       hasRedirected = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        Navigator.push(context, MaterialPageRoute(builder: (_) => roleHome(automaticRole)));
+        Navigator.push(context,
+            MaterialPageRoute(builder: (_) => roleHome(automaticRole)));
       });
     }
     final roles = <Widget>[
@@ -570,12 +723,15 @@ class _RoleHubState extends State<RoleHub> {
           icon: Icons.soup_kitchen,
           title: 'Cocina',
           subtitle: 'Preparar y actualizar pedidos',
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => KitchenHome(user: user.forRole('kitchen')),
-            ),
-          ),
+          onTap: () {
+            prepareKitchenAlert();
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => KitchenHome(user: user.forRole('kitchen')),
+              ),
+            );
+          },
         ),
       if (user.roles.contains('manager'))
         RoleCard(
@@ -699,30 +855,51 @@ class _RoleHubState extends State<RoleHub> {
                           padding: const EdgeInsets.all(CesarinSpacing.md),
                           child: Row(
                             children: [
-                              const Icon(Icons.rocket_launch_outlined, color: CesarinColors.espresso),
+                              const Icon(Icons.rocket_launch_outlined,
+                                  color: CesarinColors.espresso),
                               const SizedBox(width: CesarinSpacing.sm),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('Vista al iniciar', style: Theme.of(context).textTheme.titleMedium),
-                                    const Text('Al actualizar, abrir esta vista directamente.'),
+                                    Text('Vista al iniciar',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleMedium),
+                                    const Text(
+                                        'Al actualizar, abrir esta vista directamente.'),
                                   ],
                                 ),
                               ),
                               DropdownButtonHideUnderline(
                                 child: DropdownButton<String>(
-                                  value: user.roles.contains(user.defaultRole) ? user.defaultRole : '',
+                                  value: user.roles.contains(user.defaultRole)
+                                      ? user.defaultRole
+                                      : '',
                                   items: [
-                                    const DropdownMenuItem(value: '', child: Text('Preguntar')),
-                                    ...user.roles.map((role) => DropdownMenuItem(value: role, child: Text(roleLabel(role)))),
+                                    const DropdownMenuItem(
+                                        value: '', child: Text('Preguntar')),
+                                    ...user.roles.map((role) =>
+                                        DropdownMenuItem(
+                                            value: role,
+                                            child: Text(roleLabel(role)))),
                                   ],
                                   onChanged: (value) async {
                                     try {
-                                      await saveDefaultRole(value == null || value.isEmpty ? null : value);
-                                      if (context.mounted) snack(context, value == null || value.isEmpty ? 'Al iniciar podrás elegir una vista.' : 'Al iniciar abrirás ${roleLabel(value)}.');
+                                      await saveDefaultRole(
+                                          value == null || value.isEmpty
+                                              ? null
+                                              : value);
+                                      if (context.mounted)
+                                        snack(
+                                            context,
+                                            value == null || value.isEmpty
+                                                ? 'Al iniciar podrás elegir una vista.'
+                                                : 'Al iniciar abrirás ${roleLabel(value)}.');
                                     } catch (error) {
-                                      if (context.mounted) snack(context, 'No se pudo guardar la preferencia: $error');
+                                      if (context.mounted)
+                                        snack(context,
+                                            'No se pudo guardar la preferencia: $error');
                                     }
                                   },
                                 ),
@@ -754,56 +931,66 @@ class _RoleHubState extends State<RoleHub> {
 }
 
 class RoleCard extends StatelessWidget {
-  const RoleCard({super.key, required this.icon, required this.title, required this.subtitle, required this.onTap});
-  final IconData icon; final String title; final String subtitle; final VoidCallback onTap;
+  const RoleCard(
+      {super.key,
+      required this.icon,
+      required this.title,
+      required this.subtitle,
+      required this.onTap});
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: 'Abrir $title',
-    child: Card(
-      clipBehavior: Clip.antiAlias,
-      margin: EdgeInsets.zero,
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 116),
-          child: Padding(
-            padding: const EdgeInsets.all(CesarinSpacing.md),
-            child: Row(
-              children: [
-                Container(
-                  width: 58,
-                  height: 58,
-                  decoration: BoxDecoration(
-                    color: CesarinColors.gold.withValues(alpha: 0.24),
-                    borderRadius: BorderRadius.circular(CesarinRadius.small),
-                  ),
-                  child: Icon(icon, size: 31, color: CesarinColors.espresso),
-                ),
-                const SizedBox(width: CesarinSpacing.md),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: Theme.of(context).textTheme.titleLarge,
+        button: true,
+        label: 'Abrir $title',
+        child: Card(
+          clipBehavior: Clip.antiAlias,
+          margin: EdgeInsets.zero,
+          child: InkWell(
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 116),
+              child: Padding(
+                padding: const EdgeInsets.all(CesarinSpacing.md),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 58,
+                      height: 58,
+                      decoration: BoxDecoration(
+                        color: CesarinColors.gold.withValues(alpha: 0.24),
+                        borderRadius:
+                            BorderRadius.circular(CesarinRadius.small),
                       ),
-                      const SizedBox(height: CesarinSpacing.xxs),
-                      Text(subtitle),
-                    ],
-                  ),
+                      child:
+                          Icon(icon, size: 31, color: CesarinColors.espresso),
+                    ),
+                    const SizedBox(width: CesarinSpacing.md),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                          const SizedBox(height: CesarinSpacing.xxs),
+                          Text(subtitle),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: CesarinSpacing.xs),
+                    const Icon(Icons.chevron_right, size: 30),
+                  ],
                 ),
-                const SizedBox(width: CesarinSpacing.xs),
-                const Icon(Icons.chevron_right, size: 30),
-              ],
+              ),
             ),
           ),
         ),
-      ),
-    ),
-  );
+      );
 }
 
 class ProfileMenuButton extends StatefulWidget {
@@ -843,48 +1030,49 @@ class _ProfileMenuButtonState extends State<ProfileMenuButton> {
 
   @override
   Widget build(BuildContext context) => PopupMenuButton<String>(
-    tooltip: 'Perfil de ${firstName(widget.user.name)}',
-    padding: EdgeInsets.zero,
-    icon: refreshing
-        ? const SizedBox(
-            width: 24,
-            height: 24,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          )
-        : ProfileAvatar(photoUrl: widget.user.photoUrl, radius: 20),
-    onSelected: (value) {
-      if (value == 'refresh') unawaited(refreshFromGoogle());
-      if (value == 'logout') unawaited(FirebaseAuth.instance.signOut());
-    },
-    itemBuilder: (_) => [
-      PopupMenuItem(
-        enabled: false,
-        child: ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: ProfileAvatar(photoUrl: widget.user.photoUrl, radius: 20),
-          title: Text(firstName(widget.user.name)),
-          subtitle: const Text('Cuenta de Google'),
-        ),
-      ),
-      const PopupMenuDivider(),
-      const PopupMenuItem(
-        value: 'refresh',
-        child: ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: Icon(Icons.refresh),
-          title: Text('Actualizar foto de Google'),
-        ),
-      ),
-      const PopupMenuItem(
-        value: 'logout',
-        child: ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: Icon(Icons.logout),
-          title: Text('Cerrar sesión'),
-        ),
-      ),
-    ],
-  );
+        tooltip: 'Perfil de ${firstName(widget.user.name)}',
+        padding: EdgeInsets.zero,
+        icon: refreshing
+            ? const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : ProfileAvatar(photoUrl: widget.user.photoUrl, radius: 20),
+        onSelected: (value) {
+          if (value == 'refresh') unawaited(refreshFromGoogle());
+          if (value == 'logout') unawaited(FirebaseAuth.instance.signOut());
+        },
+        itemBuilder: (_) => [
+          PopupMenuItem(
+            enabled: false,
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading:
+                  ProfileAvatar(photoUrl: widget.user.photoUrl, radius: 20),
+              title: Text(firstName(widget.user.name)),
+              subtitle: const Text('Cuenta de Google'),
+            ),
+          ),
+          const PopupMenuDivider(),
+          const PopupMenuItem(
+            value: 'refresh',
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.refresh),
+              title: Text('Actualizar foto de Google'),
+            ),
+          ),
+          const PopupMenuItem(
+            value: 'logout',
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.logout),
+              title: Text('Cerrar sesión'),
+            ),
+          ),
+        ],
+      );
 }
 
 class TextSizeButton extends StatelessWidget {
@@ -893,22 +1081,39 @@ class TextSizeButton extends StatelessWidget {
   Future<void> changeMode(BuildContext context, String mode) async {
     appTextScale.value = mode == 'normal' ? 1.0 : 1.15;
     try {
-      await FirebaseFirestore.instance.collection('users').doc(user.uid).update({'fontSizeMode': mode, 'updatedAt': FieldValue.serverTimestamp()});
-      if (context.mounted) snack(context, mode == 'normal' ? 'Texto en tamaño normal.' : 'Texto grande activado.');
+      await FirebaseFirestore.instance.collection('users').doc(user.uid).update(
+          {'fontSizeMode': mode, 'updatedAt': FieldValue.serverTimestamp()});
+      if (context.mounted)
+        snack(
+            context,
+            mode == 'normal'
+                ? 'Texto en tamaño normal.'
+                : 'Texto grande activado.');
     } catch (error) {
-      if (context.mounted) snack(context, 'No se pudo guardar la preferencia: $error');
+      if (context.mounted)
+        snack(context, 'No se pudo guardar la preferencia: $error');
     }
   }
+
   @override
   Widget build(BuildContext context) => PopupMenuButton<String>(
-    tooltip: 'Tamaño del texto',
-    icon: const Icon(Icons.text_fields),
-    onSelected: (mode) => changeMode(context, mode),
-    itemBuilder: (_) => const [
-      PopupMenuItem(value: 'large', child: ListTile(leading: Icon(Icons.format_size), title: Text('Texto grande'), subtitle: Text('Recomendado'))),
-      PopupMenuItem(value: 'normal', child: ListTile(leading: Icon(Icons.text_fields), title: Text('Texto normal'))),
-    ],
-  );
+        tooltip: 'Tamaño del texto',
+        icon: const Icon(Icons.text_fields),
+        onSelected: (mode) => changeMode(context, mode),
+        itemBuilder: (_) => const [
+          PopupMenuItem(
+              value: 'large',
+              child: ListTile(
+                  leading: Icon(Icons.format_size),
+                  title: Text('Texto grande'),
+                  subtitle: Text('Recomendado'))),
+          PopupMenuItem(
+              value: 'normal',
+              child: ListTile(
+                  leading: Icon(Icons.text_fields),
+                  title: Text('Texto normal'))),
+        ],
+      );
 }
 
 DateTime? scheduledDate(Map<String, dynamic> data) {
@@ -918,74 +1123,135 @@ DateTime? scheduledDate(Map<String, dynamic> data) {
   return null;
 }
 
-bool isActiveOrder(Map<String, dynamic> data) => data['status'] == 'open' || data['status'] == 'scheduled';
+bool isActiveOrder(Map<String, dynamic> data) =>
+    data['status'] == 'open' || data['status'] == 'scheduled';
 
 class ScheduledOrdersBell extends StatelessWidget {
   const ScheduledOrdersBell({super.key, required this.user});
   final AppUser user;
   @override
-  Widget build(BuildContext context) => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-    stream: FirebaseFirestore.instance.collection('orders').snapshots(),
-    builder: (context, snapshot) {
-      final scheduled = snapshot.data?.docs.where((doc) => scheduledDate(doc.data()) != null && doc.data()['status'] != 'closed').toList() ?? [];
-      scheduled.sort((a, b) => (scheduledDate(a.data()) ?? DateTime(3000)).compareTo(scheduledDate(b.data()) ?? DateTime(3000)));
-      return IconButton(
-        tooltip: 'Pedidos programados',
-        icon: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            const Icon(Icons.notifications_outlined),
-            if (scheduled.isNotEmpty)
-              Positioned(
-                right: -7,
-                top: -7,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                  decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
-                  child: Text('${scheduled.length}', style: const TextStyle(color: Colors.white, fontSize: 10)),
+  Widget build(BuildContext context) =>
+      StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: FirebaseFirestore.instance.collection('orders').snapshots(),
+        builder: (context, snapshot) {
+          final scheduled = snapshot.data?.docs
+                  .where((doc) =>
+                      scheduledDate(doc.data()) != null &&
+                      doc.data()['status'] != 'closed')
+                  .toList() ??
+              [];
+          scheduled.sort((a, b) => (scheduledDate(a.data()) ?? DateTime(3000))
+              .compareTo(scheduledDate(b.data()) ?? DateTime(3000)));
+          return IconButton(
+            tooltip: 'Pedidos programados',
+            icon: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                const Icon(Icons.notifications_outlined),
+                if (scheduled.isNotEmpty)
+                  Positioned(
+                    right: -7,
+                    top: -7,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 4, vertical: 1),
+                      decoration: const BoxDecoration(
+                          color: Colors.red, shape: BoxShape.circle),
+                      child: Text('${scheduled.length}',
+                          style: const TextStyle(
+                              color: Colors.white, fontSize: 10)),
+                    ),
+                  ),
+              ],
+            ),
+            onPressed: () => showModalBottomSheet<void>(
+              context: context,
+              showDragHandle: true,
+              builder: (sheet) => SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                  child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Pedidos programados',
+                            style: Theme.of(context).textTheme.titleLarge),
+                        const SizedBox(height: 8),
+                        if (scheduled.isEmpty)
+                          const Padding(
+                              padding: EdgeInsets.all(12),
+                              child: Text('No hay pedidos programados.')),
+                        ...scheduled.take(12).map((doc) {
+                          final data = doc.data();
+                          final when = scheduledDate(data);
+                          final name = data['scheduledName']?.toString();
+                          return ListTile(
+                            leading: const Icon(Icons.schedule),
+                            title: Text(name != null && name.isNotEmpty
+                                ? name
+                                : orderLocation(data)),
+                            subtitle: Text(
+                                '${orderLocation(data)} · ${when == null ? 'Sin fecha' : DateFormat('EEE dd/MM · HH:mm', 'es_PE').format(when)}'),
+                            trailing: Text(soles.format(
+                                ((data['total'] as num?) ?? 0).toDouble())),
+                            onTap: () {
+                              Navigator.pop(sheet);
+                              Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                      builder: (_) =>
+                                          OrderDetail(doc: doc, user: user)));
+                            },
+                          );
+                        }),
+                      ]),
                 ),
               ),
-          ],
-        ),
-        onPressed: () => showModalBottomSheet<void>(
-          context: context,
-          showDragHandle: true,
-          builder: (sheet) => SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Pedidos programados', style: Theme.of(context).textTheme.titleLarge),
-                const SizedBox(height: 8),
-                if (scheduled.isEmpty) const Padding(padding: EdgeInsets.all(12), child: Text('No hay pedidos programados.')),
-                ...scheduled.take(12).map((doc) {
-                  final data = doc.data();
-                  final when = scheduledDate(data);
-                  final name = data['scheduledName']?.toString();
-                  return ListTile(
-                    leading: const Icon(Icons.schedule),
-                    title: Text(name != null && name.isNotEmpty ? name : orderLocation(data)),
-                    subtitle: Text('${orderLocation(data)} · ${when == null ? 'Sin fecha' : DateFormat('EEE dd/MM · HH:mm', 'es_PE').format(when)}'),
-                    trailing: Text(soles.format(((data['total'] as num?) ?? 0).toDouble())),
-                    onTap: () { Navigator.pop(sheet); Navigator.push(context, MaterialPageRoute(builder: (_) => OrderDetail(doc: doc, user: user))); },
-                  );
-                }),
-              ]),
             ),
-          ),
-        ),
+          );
+        },
       );
-    },
-  );
 }
 
-class WaiterHome extends StatefulWidget { const WaiterHome({super.key, required this.user}); final AppUser user; @override State<WaiterHome> createState() => _WaiterHomeState(); }
+class WaiterHome extends StatefulWidget {
+  const WaiterHome({super.key, required this.user});
+  final AppUser user;
+  @override
+  State<WaiterHome> createState() => _WaiterHomeState();
+}
+
 class _WaiterHomeState extends State<WaiterHome> {
   DateTime day = dateOnly(DateTime.now());
   OrderListFilter filter = OrderListFilter.newest;
-  @override Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: UserTitle(user: widget.user, label: 'Mesero'), actions: [OrderFilterMenu(value: filter, onSelected: (value) => setState(() => filter = value))]), floatingActionButton: FloatingActionButton.extended(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OrderStart(user: widget.user))), icon: const Icon(Icons.add), label: const Text('Nuevo pedido')), body: FilteredOrdersByDay(user: widget.user, day: day, onDayChanged: (d) => setState(() => day = d), mode: OrderMode.waiter, filter: filter));
+  @override
+  Widget build(BuildContext context) => Scaffold(
+      appBar: AppBar(
+          title: UserTitle(user: widget.user, label: 'Mesero'),
+          actions: [
+            OrderFilterMenu(
+                value: filter,
+                onSelected: (value) => setState(() => filter = value))
+          ]),
+      floatingActionButton: FloatingActionButton.extended(
+          onPressed: () => Navigator.push(context,
+              MaterialPageRoute(builder: (_) => OrderStart(user: widget.user))),
+          icon: const Icon(Icons.add),
+          label: const Text('Nuevo pedido')),
+      body: FilteredOrdersByDay(
+          user: widget.user,
+          day: day,
+          onDayChanged: (d) => setState(() => day = d),
+          mode: OrderMode.waiter,
+          filter: filter));
 }
 
-class KitchenHome extends StatefulWidget { const KitchenHome({super.key, required this.user}); final AppUser user; @override State<KitchenHome> createState() => _KitchenHomeState(); }
+class KitchenHome extends StatefulWidget {
+  const KitchenHome({super.key, required this.user});
+  final AppUser user;
+  @override
+  State<KitchenHome> createState() => _KitchenHomeState();
+}
+
 class _KitchenHomeState extends State<KitchenHome> {
   DateTime day = dateOnly(DateTime.now());
   OrderListFilter filter = OrderListFilter.newest;
@@ -995,9 +1261,17 @@ class _KitchenHomeState extends State<KitchenHome> {
   @override
   void initState() {
     super.initState();
-    orderSubscription = FirebaseFirestore.instance.collection('orders').snapshots().listen((snapshot) {
-      if (firstSnapshot) { firstSnapshot = false; return; }
-      final hasNewOrder = snapshot.docChanges.any((change) => change.type == DocumentChangeType.added && change.doc.data()?['status'] == 'open');
+    orderSubscription = FirebaseFirestore.instance
+        .collection('orders')
+        .snapshots()
+        .listen((snapshot) {
+      if (firstSnapshot) {
+        firstSnapshot = false;
+        return;
+      }
+      final hasNewOrder = snapshot.docChanges.any((change) =>
+          change.type == DocumentChangeType.added &&
+          change.doc.data()?['status'] == 'open');
       if (hasNewOrder) {
         playKitchenAlert();
         if (mounted) snack(context, 'Nuevo pedido recibido en Cocina.');
@@ -1006,49 +1280,78 @@ class _KitchenHomeState extends State<KitchenHome> {
   }
 
   @override
-  void dispose() { orderSubscription?.cancel(); super.dispose(); }
+  void dispose() {
+    orderSubscription?.cancel();
+    super.dispose();
+  }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: UserTitle(user: widget.user, label: 'Cocina'), actions: [OrderFilterMenu(value: filter, onSelected: (value) => setState(() => filter = value))]),
-    floatingActionButton: FloatingActionButton.extended(
-      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OrderStart(user: widget.user))),
-      icon: const Icon(Icons.add), label: const Text('Nuevo pedido'),
-    ),
-    body: FilteredOrdersByDay(user: widget.user, day: day, onDayChanged: (d) => setState(() => day = d), mode: OrderMode.kitchen, filter: filter),
-  );
+  Widget build(BuildContext context) => Listener(
+        onPointerDown: (_) => prepareKitchenAlert(),
+        child: Scaffold(
+          appBar: AppBar(
+              title: UserTitle(user: widget.user, label: 'Cocina'),
+              actions: [
+                IconButton(
+                  tooltip: 'Activar y probar campanita',
+                  icon: const Icon(Icons.notifications_active_outlined),
+                  onPressed: () {
+                    prepareKitchenAlert();
+                    playKitchenAlert();
+                    snack(context, 'Campanita activada para nuevos pedidos.');
+                  },
+                ),
+                OrderFilterMenu(
+                    value: filter,
+                    onSelected: (value) => setState(() => filter = value))
+              ]),
+          floatingActionButton: FloatingActionButton.extended(
+            onPressed: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => OrderStart(user: widget.user))),
+            icon: const Icon(Icons.add),
+            label: const Text('Nuevo pedido'),
+          ),
+          body: FilteredOrdersByDay(
+              user: widget.user,
+              day: day,
+              onDayChanged: (d) => setState(() => day = d),
+              mode: OrderMode.kitchen,
+              filter: filter),
+        ),
+      );
 }
 
 enum OrderListFilter { newest, oldest, tableNumber, createdByMe, chargedByMe }
 
 String orderFilterLabel(OrderListFilter filter) => switch (filter) {
-  OrderListFilter.newest => 'Más recientes',
-  OrderListFilter.oldest => 'Más antiguas',
-  OrderListFilter.tableNumber => 'Número de mesa',
-  OrderListFilter.createdByMe => 'Creadas por mí',
-  OrderListFilter.chargedByMe => 'Cobradas por mí',
-};
+      OrderListFilter.newest => 'Más recientes',
+      OrderListFilter.oldest => 'Más antiguas',
+      OrderListFilter.tableNumber => 'Número de mesa',
+      OrderListFilter.createdByMe => 'Creadas por mí',
+      OrderListFilter.chargedByMe => 'Cobradas por mí',
+    };
 
 class OrderFilterMenu extends StatelessWidget {
-  const OrderFilterMenu({super.key, required this.value, required this.onSelected});
+  const OrderFilterMenu(
+      {super.key, required this.value, required this.onSelected});
   final OrderListFilter value;
   final ValueChanged<OrderListFilter> onSelected;
 
   @override
   Widget build(BuildContext context) => PopupMenuButton<OrderListFilter>(
-    tooltip: 'Filtrar y ordenar pedidos',
-    icon: const Icon(Icons.filter_list),
-    initialValue: value,
-    onSelected: onSelected,
-    itemBuilder: (context) => [
-      for (final filter in OrderListFilter.values)
-        CheckedPopupMenuItem(
-          value: filter,
-          checked: filter == value,
-          child: Text(orderFilterLabel(filter)),
-        ),
-    ],
-  );
+        tooltip: 'Filtrar y ordenar pedidos',
+        icon: const Icon(Icons.filter_list),
+        initialValue: value,
+        onSelected: onSelected,
+        itemBuilder: (context) => [
+          for (final filter in OrderListFilter.values)
+            CheckedPopupMenuItem(
+              value: filter,
+              checked: filter == value,
+              child: Text(orderFilterLabel(filter)),
+            ),
+        ],
+      );
 }
 
 List<QueryDocumentSnapshot<Map<String, dynamic>>> applyOrderFilter(
@@ -1058,16 +1361,23 @@ List<QueryDocumentSnapshot<Map<String, dynamic>>> applyOrderFilter(
 ) {
   var orders = source.toList();
   if (filter == OrderListFilter.createdByMe) {
-    orders = orders.where((doc) => (doc.data()['createdBy'] ?? doc.data()['waiterName'])?.toString() == user.name).toList();
+    orders = orders
+        .where((doc) =>
+            (doc.data()['createdBy'] ?? doc.data()['waiterName'])?.toString() ==
+            user.name)
+        .toList();
   }
   if (filter == OrderListFilter.chargedByMe) {
-    orders = orders.where((doc) => doc.data()['chargedBy']?.toString() == user.name).toList();
+    orders = orders
+        .where((doc) => doc.data()['chargedBy']?.toString() == user.name)
+        .toList();
   }
   switch (filter) {
     case OrderListFilter.oldest:
       orders.sort((a, b) => orderDate(a.data()).compareTo(orderDate(b.data())));
     case OrderListFilter.tableNumber:
-      orders.sort((a, b) => compareTableLabels(orderLocation(a.data()), orderLocation(b.data())));
+      orders.sort((a, b) =>
+          compareTableLabels(orderLocation(a.data()), orderLocation(b.data())));
     default:
       orders.sort(compareNewest);
   }
@@ -1075,9 +1385,13 @@ List<QueryDocumentSnapshot<Map<String, dynamic>>> applyOrderFilter(
 }
 
 int compareTableLabels(String left, String right) {
-  final leftNumber = RegExp(r'^Mesa\s+(\d+)', caseSensitive: false).firstMatch(left)?.group(1);
-  final rightNumber = RegExp(r'^Mesa\s+(\d+)', caseSensitive: false).firstMatch(right)?.group(1);
-  if (leftNumber != null && rightNumber != null) return int.parse(leftNumber).compareTo(int.parse(rightNumber));
+  final leftNumber =
+      RegExp(r'^Mesa\s+(\d+)', caseSensitive: false).firstMatch(left)?.group(1);
+  final rightNumber = RegExp(r'^Mesa\s+(\d+)', caseSensitive: false)
+      .firstMatch(right)
+      ?.group(1);
+  if (leftNumber != null && rightNumber != null)
+    return int.parse(leftNumber).compareTo(int.parse(rightNumber));
   if (leftNumber != null) return -1;
   if (rightNumber != null) return 1;
   return left.compareTo(right);
@@ -1086,18 +1400,53 @@ int compareTableLabels(String left, String right) {
 enum OrderMode { waiter, kitchen }
 
 class OrdersByDay extends StatelessWidget {
-  const OrdersByDay({super.key, required this.user, required this.day, required this.onDayChanged, required this.mode});
-  final AppUser user; final DateTime day; final ValueChanged<DateTime> onDayChanged; final OrderMode mode;
-  @override Widget build(BuildContext context) => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(stream: FirebaseFirestore.instance.collection('orders').snapshots(), builder: (context, snapshot) {
-    if (snapshot.hasError) return ErrorView(error: snapshot.error); if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-    final dayOrders = snapshot.data!.docs.where((d) => sameDay(orderDate(d.data()), day)).toList()..sort(compareNewest);
-    final open = dayOrders.where((d) => isActiveOrder(d.data())).toList(); final closed = dayOrders.where((d) => d.data()['status'] == 'closed').toList();
-    return ListView(padding: const EdgeInsets.only(bottom: 86), children: [DayNavigator(day: day, onChanged: onDayChanged), if (open.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('No hay pedidos abiertos para este día.'))), ...open.map((doc) => ImprovedOrderCard(doc: doc, user: user, mode: mode)), ClosedOrdersSection(orders: closed, user: user)]);
-  });
+  const OrdersByDay(
+      {super.key,
+      required this.user,
+      required this.day,
+      required this.onDayChanged,
+      required this.mode});
+  final AppUser user;
+  final DateTime day;
+  final ValueChanged<DateTime> onDayChanged;
+  final OrderMode mode;
+  @override
+  Widget build(BuildContext context) => StreamBuilder<
+          QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance.collection('orders').snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) return ErrorView(error: snapshot.error);
+        if (!snapshot.hasData)
+          return const Center(child: CircularProgressIndicator());
+        final dayOrders = snapshot.data!.docs
+            .where((d) => sameDay(orderDate(d.data()), day))
+            .toList()
+          ..sort(compareNewest);
+        final open = dayOrders.where((d) => isActiveOrder(d.data())).toList();
+        final closed =
+            dayOrders.where((d) => d.data()['status'] == 'closed').toList();
+        return ListView(padding: const EdgeInsets.only(bottom: 86), children: [
+          DayNavigator(day: day, onChanged: onDayChanged),
+          if (open.isEmpty)
+            const Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(
+                    child: Text('No hay pedidos abiertos para este día.'))),
+          ...open.map(
+              (doc) => ImprovedOrderCard(doc: doc, user: user, mode: mode)),
+          ClosedOrdersSection(orders: closed, user: user)
+        ]);
+      });
 }
 
 class FilteredOrdersByDay extends StatelessWidget {
-  const FilteredOrdersByDay({super.key, required this.user, required this.day, required this.onDayChanged, required this.mode, required this.filter});
+  const FilteredOrdersByDay(
+      {super.key,
+      required this.user,
+      required this.day,
+      required this.onDayChanged,
+      required this.mode,
+      required this.filter});
   final AppUser user;
   final DateTime day;
   final ValueChanged<DateTime> onDayChanged;
@@ -1105,40 +1454,55 @@ class FilteredOrdersByDay extends StatelessWidget {
   final OrderListFilter filter;
 
   @override
-  Widget build(BuildContext context) => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-    stream: FirebaseFirestore.instance.collection('orders').snapshots(),
-    builder: (context, snapshot) {
-      if (snapshot.hasError) return ErrorView(error: snapshot.error);
-      if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-      final dayOrders = snapshot.data!.docs.where((doc) => sameDay(orderDate(doc.data()), day));
-      final visibleOrders = applyOrderFilter(dayOrders, user, filter);
-      final open = visibleOrders.where((doc) => isActiveOrder(doc.data())).toList();
-      final closed = visibleOrders.where((doc) => doc.data()['status'] == 'closed').toList();
-      final emptyMessage = filter == OrderListFilter.createdByMe
-          ? 'No creaste pedidos para este día.'
-          : filter == OrderListFilter.chargedByMe
-              ? 'No cobraste pedidos para este día.'
-              : 'No hay pedidos abiertos para este día.';
-      return ListView(
-        padding: const EdgeInsets.only(bottom: 86),
-        children: [
-          DayNavigator(day: day, onChanged: onDayChanged),
-          if (filter != OrderListFilter.newest)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-              child: Text('Mostrando: ${orderFilterLabel(filter)}', style: Theme.of(context).textTheme.bodyMedium),
-            ),
-          if (open.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(emptyMessage))),
-          ...open.map((doc) => ImprovedOrderCard(doc: doc, user: user, mode: mode)),
-          ClosedOrdersSection(orders: closed, user: user),
-        ],
+  Widget build(BuildContext context) =>
+      StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: FirebaseFirestore.instance.collection('orders').snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) return ErrorView(error: snapshot.error);
+          if (!snapshot.hasData)
+            return const Center(child: CircularProgressIndicator());
+          final dayOrders = snapshot.data!.docs
+              .where((doc) => sameDay(orderDate(doc.data()), day));
+          final visibleOrders = applyOrderFilter(dayOrders, user, filter);
+          final open =
+              visibleOrders.where((doc) => isActiveOrder(doc.data())).toList();
+          final closed = visibleOrders
+              .where((doc) => doc.data()['status'] == 'closed')
+              .toList();
+          final emptyMessage = filter == OrderListFilter.createdByMe
+              ? 'No creaste pedidos para este día.'
+              : filter == OrderListFilter.chargedByMe
+                  ? 'No cobraste pedidos para este día.'
+                  : 'No hay pedidos abiertos para este día.';
+          return ListView(
+            padding: const EdgeInsets.only(bottom: 86),
+            children: [
+              DayNavigator(day: day, onChanged: onDayChanged),
+              if (filter != OrderListFilter.newest)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                  child: Text('Mostrando: ${orderFilterLabel(filter)}',
+                      style: Theme.of(context).textTheme.bodyMedium),
+                ),
+              if (open.isEmpty)
+                Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Center(child: Text(emptyMessage))),
+              ...open.map(
+                  (doc) => ImprovedOrderCard(doc: doc, user: user, mode: mode)),
+              ClosedOrdersSection(orders: closed, user: user),
+            ],
+          );
+        },
       );
-    },
-  );
 }
 
 class DayNavigator extends StatelessWidget {
-  const DayNavigator({super.key, required this.day, required this.onChanged, this.allowFuture = false});
+  const DayNavigator(
+      {super.key,
+      required this.day,
+      required this.onChanged,
+      this.allowFuture = false});
   final DateTime day;
   final ValueChanged<DateTime> onChanged;
   final bool allowFuture;
@@ -1146,9 +1510,29 @@ class DayNavigator extends StatelessWidget {
   Widget build(BuildContext context) {
     final today = dateOnly(DateTime.now());
     final tomorrow = today.add(const Duration(days: 1));
-    final label = sameDay(day, today) ? 'Hoy' : sameDay(day, tomorrow) ? 'Mañana' : sameDay(day, today.subtract(const Duration(days: 1))) ? 'Ayer' : DateFormat('EEEE d MMM', 'es_PE').format(day);
-    final canAdvance = allowFuture ? day.isBefore(today.add(const Duration(days: 365))) : day.isBefore(today);
-    return Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 4), child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [IconButton(onPressed: () => onChanged(day.subtract(const Duration(days: 1))), icon: const Icon(Icons.chevron_left)), Text(label, style: Theme.of(context).textTheme.titleMedium), IconButton(onPressed: canAdvance ? () => onChanged(day.add(const Duration(days: 1))) : null, icon: const Icon(Icons.chevron_right))]));
+    final label = sameDay(day, today)
+        ? 'Hoy'
+        : sameDay(day, tomorrow)
+            ? 'Mañana'
+            : sameDay(day, today.subtract(const Duration(days: 1)))
+                ? 'Ayer'
+                : DateFormat('EEEE d MMM', 'es_PE').format(day);
+    final canAdvance = allowFuture
+        ? day.isBefore(today.add(const Duration(days: 365)))
+        : day.isBefore(today);
+    return Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          IconButton(
+              onPressed: () => onChanged(day.subtract(const Duration(days: 1))),
+              icon: const Icon(Icons.chevron_left)),
+          Text(label, style: Theme.of(context).textTheme.titleMedium),
+          IconButton(
+              onPressed: canAdvance
+                  ? () => onChanged(day.add(const Duration(days: 1)))
+                  : null,
+              icon: const Icon(Icons.chevron_right))
+        ]));
   }
 }
 
@@ -1164,19 +1548,55 @@ class OrderCard extends StatelessWidget {
 
 */
 class OrderCard extends StatelessWidget {
-  const OrderCard({super.key, required this.doc, required this.user, required this.mode});
+  const OrderCard(
+      {super.key, required this.doc, required this.user, required this.mode});
   final QueryDocumentSnapshot<Map<String, dynamic>> doc;
   final AppUser user;
   final OrderMode mode;
-  @override Widget build(BuildContext context) {
+  @override
+  Widget build(BuildContext context) {
     final data = doc.data();
     final items = data['items'] as List? ?? [];
-    return Card(child: Padding(padding: const EdgeInsets.all(10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      ListTile(contentPadding: EdgeInsets.zero, leading: CircleAvatar(child: Icon(scheduledDate(data) == null ? Icons.table_restaurant : Icons.schedule)), title: Text('${orderLocation(data)} · ${soles.format((data['total'] as num? ?? 0).toDouble())}'), subtitle: Text(scheduledDate(data) == null ? 'Creó: ${creator(data)} · ${formatTimestamp(data['createdAt'])}' : 'Programado: ${DateFormat('dd/MM · HH:mm', 'es_PE').format(scheduledDate(data)!)}'), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OrderDetail(doc: doc, user: user))),),
-      if (orderSummaryLines(data).isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 8), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [for (final line in orderSummaryLines(data)) Padding(padding: const EdgeInsets.only(top: 3), child: Text(line, style: Theme.of(context).textTheme.bodyMedium))])),
-      if (mode == OrderMode.kitchen) ...items.map((i) => Text('${i['quantity']} × ${i['name']}', style: Theme.of(context).textTheme.titleMedium)),
-      OrderControls(id: doc.id, data: data, user: user),
-    ])));
+    return Card(
+        child: Padding(
+            padding: const EdgeInsets.all(10),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: CircleAvatar(
+                    child: Icon(scheduledDate(data) == null
+                        ? Icons.table_restaurant
+                        : Icons.schedule)),
+                title: Text(
+                    '${orderLocation(data)} · ${soles.format((data['total'] as num? ?? 0).toDouble())}'),
+                subtitle: Text(scheduledDate(data) == null
+                    ? 'Creó: ${creator(data)} · ${formatTimestamp(data['createdAt'])}'
+                    : 'Programado: ${DateFormat('dd/MM · HH:mm', 'es_PE').format(scheduledDate(data)!)}'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => OrderDetail(doc: doc, user: user))),
+              ),
+              if (orderSummaryLines(data).isNotEmpty)
+                Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (final line in orderSummaryLines(data))
+                            Padding(
+                                padding: const EdgeInsets.only(top: 3),
+                                child: Text(line,
+                                    style:
+                                        Theme.of(context).textTheme.bodyMedium))
+                        ])),
+              if (mode == OrderMode.kitchen)
+                ...items.map((i) => Text('${i['quantity']} × ${i['name']}',
+                    style: Theme.of(context).textTheme.titleMedium)),
+              OrderControls(id: doc.id, data: data, user: user),
+            ])));
   }
 }
 
@@ -1242,29 +1662,49 @@ class ClosedOrdersSection extends StatelessWidget {
 
 */
 class ClosedOrdersSection extends StatelessWidget {
-  const ClosedOrdersSection({super.key, required this.orders, required this.user});
+  const ClosedOrdersSection(
+      {super.key, required this.orders, required this.user});
   final List<QueryDocumentSnapshot<Map<String, dynamic>>> orders;
   final AppUser user;
-  @override Widget build(BuildContext context) {
+  @override
+  Widget build(BuildContext context) {
     final manager = user.role == 'manager';
-    return Card(color: Colors.grey.shade100, child: ExpansionTile(
-      title: Text('Pedidos cerrados (${orders.length})', style: TextStyle(color: Colors.grey.shade700)),
-      children: orders.isEmpty ? const [Padding(padding: EdgeInsets.all(14), child: Text('No hay pedidos cerrados.'))] : orders.map((doc) {
-        final data = doc.data();
-        return ListTile(
-          leading: Icon(Icons.check_circle_outline, color: Colors.grey.shade600),
-          title: Text('${orderLocation(data)} · ${soles.format((data['total'] as num).toDouble())}', style: TextStyle(color: Colors.grey.shade700)),
-          subtitle: Text(manager ? 'Toca para editar o borrar · Cobró: ${collector(data)}' : 'Cobró: ${collector(data)} · ${formatTimestamp(data['closedAt'])}'),
-           trailing: const Icon(Icons.chevron_right),
-           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OrderDetail(doc: doc, user: user))),
-        );
-      }).toList(),
-    ));
+    return Card(
+        color: Colors.grey.shade100,
+        child: ExpansionTile(
+          title: Text('Pedidos cerrados (${orders.length})',
+              style: TextStyle(color: Colors.grey.shade700)),
+          children: orders.isEmpty
+              ? const [
+                  Padding(
+                      padding: EdgeInsets.all(14),
+                      child: Text('No hay pedidos cerrados.'))
+                ]
+              : orders.map((doc) {
+                  final data = doc.data();
+                  return ListTile(
+                    leading: Icon(Icons.check_circle_outline,
+                        color: Colors.grey.shade600),
+                    title: Text(
+                        '${orderLocation(data)} · ${soles.format((data['total'] as num).toDouble())}',
+                        style: TextStyle(color: Colors.grey.shade700)),
+                    subtitle: Text(manager
+                        ? 'Toca para editar o borrar · Cobró: ${collector(data)}'
+                        : 'Cobró: ${collector(data)} · ${formatTimestamp(data['closedAt'])}'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => OrderDetail(doc: doc, user: user))),
+                  );
+                }).toList(),
+        ));
   }
 }
 
 class ImprovedOrderCard extends StatelessWidget {
-  const ImprovedOrderCard({super.key, required this.doc, required this.user, required this.mode});
+  const ImprovedOrderCard(
+      {super.key, required this.doc, required this.user, required this.mode});
   final QueryDocumentSnapshot<Map<String, dynamic>> doc;
   final AppUser user;
   final OrderMode mode;
@@ -1278,20 +1718,64 @@ class ImprovedOrderCard extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(12, 8, 12, 10),
       elevation: 3,
       shadowColor: CesarinColors.espresso.withValues(alpha: 0.16),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CesarinRadius.card), side: const BorderSide(color: CesarinColors.outline, width: 1.2)),
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(CesarinRadius.card),
+          side: const BorderSide(color: CesarinColors.outline, width: 1.2)),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: CircleAvatar(backgroundColor: CesarinColors.gold.withValues(alpha: 0.58), child: Icon(scheduledDate(data) == null ? Icons.table_restaurant : Icons.schedule, color: CesarinColors.espresso)),
-            title: Text.rich(TextSpan(children: [TextSpan(text: orderLocation(data), style: const TextStyle(fontWeight: FontWeight.w800)), TextSpan(text: ' · $total', style: const TextStyle(fontWeight: FontWeight.w600))]), style: Theme.of(context).textTheme.titleLarge),
-            subtitle: Text(scheduledDate(data) == null ? 'Creó: ${creator(data)} · ${formatTimestamp(data['createdAt'])}' : 'Programado: ${DateFormat('dd/MM · HH:mm', 'es_PE').format(scheduledDate(data)!)}'),
+            leading: CircleAvatar(
+                backgroundColor: CesarinColors.gold.withValues(alpha: 0.58),
+                child: Icon(
+                    scheduledDate(data) == null
+                        ? Icons.table_restaurant
+                        : Icons.schedule,
+                    color: CesarinColors.espresso)),
+            title: Text.rich(
+                TextSpan(children: [
+                  TextSpan(
+                      text: orderLocation(data),
+                      style: const TextStyle(fontWeight: FontWeight.w800)),
+                  TextSpan(
+                      text: ' · $total',
+                      style: const TextStyle(fontWeight: FontWeight.w600))
+                ]),
+                style: Theme.of(context).textTheme.titleLarge),
+            subtitle: Text(scheduledDate(data) == null
+                ? 'Creó: ${creator(data)} · ${formatTimestamp(data['createdAt'])}'
+                : 'Programado: ${DateFormat('dd/MM · HH:mm', 'es_PE').format(scheduledDate(data)!)}'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OrderDetail(doc: doc, user: user))),
+            onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => OrderDetail(doc: doc, user: user))),
           ),
-          if (orderSummaryLines(data).isNotEmpty) Container(margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: CesarinColors.peach.withValues(alpha: 0.58), borderRadius: BorderRadius.circular(CesarinRadius.small)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [for (final line in orderSummaryLines(data)) Padding(padding: const EdgeInsets.only(top: 3), child: Text(line, style: Theme.of(context).textTheme.bodyLarge))])),
-          if (mode == OrderMode.kitchen) ...items.map((item) => Padding(padding: const EdgeInsets.only(bottom: 3), child: Text('${item['quantity']} × ${item['name']}', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)))),
+          if (orderSummaryLines(data).isNotEmpty)
+            Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                    color: CesarinColors.peach.withValues(alpha: 0.58),
+                    borderRadius: BorderRadius.circular(CesarinRadius.small)),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final line in orderSummaryLines(data))
+                        Padding(
+                            padding: const EdgeInsets.only(top: 3),
+                            child: Text(line,
+                                style: Theme.of(context).textTheme.bodyLarge))
+                    ])),
+          if (mode == OrderMode.kitchen)
+            ...items.map((item) => Padding(
+                padding: const EdgeInsets.only(bottom: 3),
+                child: Text('${item['quantity']} × ${item['name']}',
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w700)))),
           OrderControls(id: doc.id, data: data, user: user),
         ]),
       ),
@@ -1380,7 +1864,8 @@ class OrderStart extends StatelessWidget {
 class OrderStart extends StatelessWidget {
   const OrderStart({super.key, required this.user});
   final AppUser user;
-  Future<void> choose(BuildContext context, String location, {bool needsContact = false}) async {
+  Future<void> choose(BuildContext context, String location,
+      {bool needsContact = false}) async {
     String? customerName;
     String? customerAddress;
     String? customerReference;
@@ -1388,147 +1873,472 @@ class OrderStart extends StatelessWidget {
       final name = TextEditingController();
       final address = TextEditingController();
       final reference = TextEditingController();
-      final accepted = await showDialog<bool>(context: context, builder: (dialog) => AlertDialog(title: Text(location), content: Column(mainAxisSize: MainAxisSize.min, children: [TextField(controller: name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Nombre (opcional)')), const SizedBox(height: 10), TextField(controller: address, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Dirección (opcional)')), const SizedBox(height: 10), TextField(controller: reference, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Referencia (opcional)', hintText: 'Ej.: puerta verde, frente al parque'))]), actions: [TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancelar')), FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Continuar'))]));
-      if (accepted != true) { name.dispose(); address.dispose(); reference.dispose(); return; }
-      customerName = name.text.trim(); customerAddress = address.text.trim(); customerReference = reference.text.trim(); name.dispose(); address.dispose(); reference.dispose();
+      final accepted = await showDialog<bool>(
+          context: context,
+          builder: (dialog) => AlertDialog(
+                  title: Text(location),
+                  content: Column(mainAxisSize: MainAxisSize.min, children: [
+                    TextField(
+                        controller: name,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: const InputDecoration(
+                            labelText: 'Nombre (opcional)')),
+                    const SizedBox(height: 10),
+                    TextField(
+                        controller: address,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: const InputDecoration(
+                            labelText: 'Dirección (opcional)')),
+                    const SizedBox(height: 10),
+                    TextField(
+                        controller: reference,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: const InputDecoration(
+                            labelText: 'Referencia (opcional)',
+                            hintText: 'Ej.: puerta verde, frente al parque'))
+                  ]),
+                  actions: [
+                    TextButton(
+                        onPressed: () => Navigator.pop(dialog, false),
+                        child: const Text('Cancelar')),
+                    FilledButton(
+                        onPressed: () => Navigator.pop(dialog, true),
+                        child: const Text('Continuar'))
+                  ]));
+      if (accepted != true) {
+        name.dispose();
+        address.dispose();
+        reference.dispose();
+        return;
+      }
+      customerName = name.text.trim();
+      customerAddress = address.text.trim();
+      customerReference = reference.text.trim();
+      name.dispose();
+      address.dispose();
+      reference.dispose();
     }
     if (!context.mounted) return;
-    final saved = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => OrderEditor(user: user, initialLocation: location, customerName: customerName, customerAddress: customerAddress, customerReference: customerReference)));
+    final saved = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(
+            builder: (_) => OrderEditor(
+                user: user,
+                initialLocation: location,
+                customerName: customerName,
+                customerAddress: customerAddress,
+                customerReference: customerReference)));
     if (saved == true && context.mounted) Navigator.pop(context);
   }
+
   Widget tableChoice(BuildContext context, int table) => Semantics(
-    button: true,
-    label: 'Seleccionar mesa $table',
-    child: Material(
-      color: CesarinColors.peach,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(CesarinRadius.featured),
-        side: const BorderSide(color: CesarinColors.gold, width: 1.5),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => choose(context, 'Mesa $table'),
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(CesarinSpacing.sm),
-            child: Text(
-              'Mesa $table',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                fontSize: 23,
-                fontWeight: FontWeight.w800,
-                color: CesarinColors.espresso,
+        button: true,
+        label: 'Seleccionar mesa $table',
+        child: Material(
+          color: CesarinColors.peach,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(CesarinRadius.featured),
+            side: const BorderSide(color: CesarinColors.gold, width: 1.5),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => choose(context, 'Mesa $table'),
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(CesarinSpacing.sm),
+                child: Text(
+                  'Mesa $table',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        fontSize: 23,
+                        fontWeight: FontWeight.w800,
+                        color: CesarinColors.espresso,
+                      ),
+                ),
               ),
             ),
           ),
         ),
-      ),
-    ),
-  );
+      );
 
   Widget modalityButton(
     BuildContext context, {
     required String label,
     required IconData icon,
-  }) => OutlinedButton.icon(
-    style: OutlinedButton.styleFrom(minimumSize: const Size(0, 68)),
-    onPressed: () => choose(context, label, needsContact: true),
-    icon: Icon(icon, size: 28),
-    label: Text(label),
-  );
+  }) =>
+      OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(minimumSize: const Size(0, 68)),
+        onPressed: () => choose(context, label, needsContact: true),
+        icon: Icon(icon, size: 28),
+        label: Text(label),
+      );
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('¿Dónde es el pedido?')),
-    body: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 960),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final columns = CesarinBreakpoints.tableColumns(
-              constraints.maxWidth,
-            );
-            final compactActions = constraints.maxWidth < 520;
-            final takeAway = modalityButton(
-              context,
-              label: 'Para llevar',
-              icon: Icons.shopping_bag,
-            );
-            final delivery = modalityButton(
-              context,
-              label: 'Delivery',
-              icon: Icons.delivery_dining,
-            );
-            return Padding(
-              padding: CesarinBreakpoints.pagePadding(constraints.maxWidth),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Primero selecciona la mesa o tipo de atención',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: CesarinSpacing.md),
-                  Expanded(
-                    child: GridView.builder(
-                      itemCount: 8,
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: columns,
-                        childAspectRatio: 1,
-                        mainAxisSpacing: CesarinSpacing.sm,
-                        crossAxisSpacing: CesarinSpacing.sm,
+        appBar: AppBar(title: const Text('¿Dónde es el pedido?')),
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 960),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final columns = CesarinBreakpoints.tableColumns(
+                  constraints.maxWidth,
+                );
+                final compactActions = constraints.maxWidth < 520;
+                final takeAway = modalityButton(
+                  context,
+                  label: 'Para llevar',
+                  icon: Icons.shopping_bag,
+                );
+                final delivery = modalityButton(
+                  context,
+                  label: 'Delivery',
+                  icon: Icons.delivery_dining,
+                );
+                return Padding(
+                  padding: CesarinBreakpoints.pagePadding(constraints.maxWidth),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'Primero selecciona la mesa o tipo de atención',
+                        style: Theme.of(context).textTheme.titleLarge,
                       ),
-                      itemBuilder: (context, index) =>
-                          tableChoice(context, index + 1),
-                    ),
+                      const SizedBox(height: CesarinSpacing.md),
+                      Expanded(
+                        child: GridView.builder(
+                          itemCount: 8,
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: columns,
+                            childAspectRatio: 1,
+                            mainAxisSpacing: CesarinSpacing.sm,
+                            crossAxisSpacing: CesarinSpacing.sm,
+                          ),
+                          itemBuilder: (context, index) =>
+                              tableChoice(context, index + 1),
+                        ),
+                      ),
+                      const SizedBox(height: CesarinSpacing.sm),
+                      if (compactActions)
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            takeAway,
+                            const SizedBox(height: CesarinSpacing.xs),
+                            delivery,
+                          ],
+                        )
+                      else
+                        Row(
+                          children: [
+                            Expanded(child: takeAway),
+                            const SizedBox(width: CesarinSpacing.sm),
+                            Expanded(child: delivery),
+                          ],
+                        ),
+                    ],
                   ),
-                  const SizedBox(height: CesarinSpacing.sm),
-                  if (compactActions)
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        takeAway,
-                        const SizedBox(height: CesarinSpacing.xs),
-                        delivery,
-                      ],
-                    )
-                  else
-                    Row(
-                      children: [
-                        Expanded(child: takeAway),
-                        const SizedBox(width: CesarinSpacing.sm),
-                        Expanded(child: delivery),
-                      ],
-                    ),
-                ],
-              ),
-            );
-          },
+                );
+              },
+            ),
+          ),
         ),
-      ),
-    ),
-  );
+      );
 }
 
-class OrderEditor extends StatefulWidget { const OrderEditor({super.key, required this.user, this.orderId, this.initial, this.initialLocation, this.customerName, this.customerAddress, this.customerReference}); final AppUser user; final String? orderId; final Map<String, dynamic>? initial; final String? initialLocation; final String? customerName; final String? customerAddress; final String? customerReference; @override State<OrderEditor> createState() => _OrderEditorState2(); }
-class _OrderEditorState extends State<OrderEditor> with SingleTickerProviderStateMixin {
-  late final TextEditingController table; late final TextEditingController notes; late final AnimationController tableAttention; final search = TextEditingController(); final Map<String, int> quantities = {}; final List<Product> customProducts = []; bool saving = false;
-  @override void initState() { super.initState(); table = TextEditingController(text: widget.initialLocation ?? widget.initial?['tableLabel']?.toString() ?? widget.initial?['tableNumber']?.toString() ?? ''); table.addListener(_refreshTableAttention); tableAttention = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))..repeat(reverse: true); notes = TextEditingController(text: widget.initial?['notes']?.toString() ?? ''); for (final i in (widget.initial?['items'] as List? ?? [])) { final n = i['name'].toString(); quantities[n] = (i['quantity'] as num).toInt(); if (!catalog.any((p) => p.name == n)) customProducts.add(Product(name: n, price: (i['unitPrice'] as num).toDouble(), category: 'Personalizados')); } loadSharedProducts(); }
-  void _refreshTableAttention() { if (mounted) setState(() {}); }
-  @override void dispose() { table.removeListener(_refreshTableAttention); tableAttention.dispose(); table.dispose(); notes.dispose(); search.dispose(); super.dispose(); }
-  List<Product> get products => [...catalog, ...customProducts]; double get total => products.fold(0, (value, p) => value + p.price * (quantities[p.name] ?? 0));
-  Future<void> loadSharedProducts() async { try { final snapshot = await FirebaseFirestore.instance.collection('customProducts').get(); if (!mounted) return; setState(() { for (final d in snapshot.docs) { final x = d.data(); final p = Product(name: x['name'].toString(), price: (x['price'] as num).toDouble(), category: 'Personalizados'); if (!products.any((q) => q.name.toLowerCase() == p.name.toLowerCase())) customProducts.add(p); } }); } catch (_) {} }
-  void setQuantity(Product p, int value) => setState(() { if (value <= 0) quantities.remove(p.name); else quantities[p.name] = value; });
-  Future<void> addCustomProduct() async { final n = TextEditingController(); final p = TextEditingController(); final q = TextEditingController(text: '1'); await showDialog(context: context, builder: (dialog) => AlertDialog(title: const Text('Agregar producto personalizado'), content: Column(mainAxisSize: MainAxisSize.min, children: [TextField(controller: n, decoration: const InputDecoration(labelText: 'Nombre')), TextField(controller: p, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Precio en soles')), TextField(controller: q, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Cantidad'))]), actions: [TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('Cancelar')), FilledButton(onPressed: () async { final name = n.text.trim(); final price = double.tryParse(p.text.replaceAll(',', '.')); final amount = int.tryParse(q.text); if (name.isEmpty || price == null || price <= 0 || amount == null || amount < 1) { snack(context, 'Completa nombre, precio y cantidad.'); return; } Product? found; for (final product in products) { if (product.name.toLowerCase() == name.toLowerCase()) { found = product; break; } } final product = found ?? Product(name: name, price: price, category: 'Personalizados'); try { await FirebaseFirestore.instance.collection('customProducts').doc(safeKey(name)).set({'name': product.name, 'price': product.price, 'createdAt': FieldValue.serverTimestamp()}, SetOptions(merge: true)); if (!mounted) return; setState(() { if (found == null) customProducts.add(product); quantities[product.name] = amount; }); if (dialog.mounted) Navigator.pop(dialog); } catch (e) { snack(context, 'No se pudo guardar el producto: $e'); } }, child: const Text('Agregar'))])); n.dispose(); p.dispose(); q.dispose(); }
-  Future<void> save() async { final location = table.text.trim(); if (location.isEmpty || quantities.isEmpty) { snack(context, 'Indica mesa/tipo y al menos un producto.'); return; } setState(() => saving = true); final items = products.where((p) => quantities.containsKey(p.name)).map((p) => {'name': p.name, 'category': p.category, 'unitPrice': p.price, 'quantity': quantities[p.name], 'subtotal': p.price * quantities[p.name]!}).toList(); final data = {'tableLabel': location, 'customerName': widget.customerName ?? widget.initial?['customerName'], 'customerAddress': widget.customerAddress ?? widget.initial?['customerAddress'], 'waiterName': widget.initial?['waiterName'] ?? widget.user.name, 'createdBy': widget.initial?['createdBy'] ?? widget.user.name, 'createdByAvatar': widget.initial?['createdByAvatar'] ?? widget.user.avatar, 'notes': notes.text.trim(), 'items': items, 'total': total, 'status': widget.initial?['status'] ?? 'open', 'kitchenStatus': widget.initial?['kitchenStatus'] ?? 'pending', 'updatedAt': FieldValue.serverTimestamp()}; try { final orders = FirebaseFirestore.instance.collection('orders'); if (widget.orderId == null) await orders.add({...data, 'createdAt': FieldValue.serverTimestamp()}); else await orders.doc(widget.orderId).update(data); if (mounted) Navigator.pop(context); } catch (e) { if (mounted) { setState(() => saving = false); snack(context, 'No se pudo guardar: $e'); } } }
-  @override Widget build(BuildContext context) { final query = normalized(search.text); final sorted = [...products]..sort((a, b) => relevance(b.name, query).compareTo(relevance(a.name, query))); final sections = <String, List<Product>>{}; for (final product in sorted) { (sections[product.category] ??= []).add(product); } return Scaffold(appBar: AppBar(title: Text(widget.orderId == null ? 'Nuevo pedido' : 'Editar pedido')), bottomNavigationBar: SafeArea(child: Padding(padding: const EdgeInsets.all(12), child: FilledButton(onPressed: saving ? null : save, child: Text(saving ? 'Guardando...' : 'Guardar · ${soles.format(total)}')))), body: ListView(padding: const EdgeInsets.all(12), children: [
-    if (widget.initial != null) AuditLine(data: widget.initial!),
-    Align(alignment: Alignment.centerRight, child: Chip(avatar: const Icon(Icons.table_restaurant, size: 18), label: Text(table.text))),
-    const SizedBox(height: 8), TextField(controller: search, onChanged: (_) => setState(() {}), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'Buscar producto', hintText: 'Ej.: tamales, cafés, chicharrón')),
-    if (query.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text('Mejores coincidencias arriba', style: Theme.of(context).textTheme.labelLarge)),
-    for (final section in sections.entries) ...[Padding(padding: const EdgeInsets.only(top: 14, bottom: 3), child: Text(section.key, style: Theme.of(context).textTheme.titleLarge)), for (final product in section.value) ProductStepper(product: product, quantity: quantities[product.name] ?? 0, onQuantityChanged: (value) => setQuantity(product, value))],
-    const SizedBox(height: 10), OutlinedButton.icon(onPressed: addCustomProduct, icon: const Icon(Icons.add), label: const Text('Agregar producto que no está en la lista')), const SizedBox(height: 14), TextField(controller: notes, maxLines: 3, decoration: const InputDecoration(labelText: 'Notas para cocina')),
-  ])); }
+class OrderEditor extends StatefulWidget {
+  const OrderEditor(
+      {super.key,
+      required this.user,
+      this.orderId,
+      this.initial,
+      this.initialLocation,
+      this.customerName,
+      this.customerAddress,
+      this.customerReference});
+  final AppUser user;
+  final String? orderId;
+  final Map<String, dynamic>? initial;
+  final String? initialLocation;
+  final String? customerName;
+  final String? customerAddress;
+  final String? customerReference;
+  @override
+  State<OrderEditor> createState() => _OrderEditorState2();
+}
+
+class _OrderEditorState extends State<OrderEditor>
+    with SingleTickerProviderStateMixin {
+  late final TextEditingController table;
+  late final TextEditingController notes;
+  late final AnimationController tableAttention;
+  final search = TextEditingController();
+  final Map<String, int> quantities = {};
+  final List<Product> customProducts = [];
+  bool saving = false;
+  @override
+  void initState() {
+    super.initState();
+    table = TextEditingController(
+        text: widget.initialLocation ??
+            widget.initial?['tableLabel']?.toString() ??
+            widget.initial?['tableNumber']?.toString() ??
+            '');
+    table.addListener(_refreshTableAttention);
+    tableAttention = AnimationController(
+        vsync: this, duration: const Duration(milliseconds: 1100))
+      ..repeat(reverse: true);
+    notes =
+        TextEditingController(text: widget.initial?['notes']?.toString() ?? '');
+    for (final i in (widget.initial?['items'] as List? ?? [])) {
+      final n = i['name'].toString();
+      quantities[n] = (i['quantity'] as num).toInt();
+      if (!catalog.any((p) => p.name == n))
+        customProducts.add(Product(
+            name: n,
+            price: (i['unitPrice'] as num).toDouble(),
+            category: 'Personalizados'));
+    }
+    loadSharedProducts();
+  }
+
+  void _refreshTableAttention() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    table.removeListener(_refreshTableAttention);
+    tableAttention.dispose();
+    table.dispose();
+    notes.dispose();
+    search.dispose();
+    super.dispose();
+  }
+
+  List<Product> get products => [...catalog, ...customProducts];
+  double get total => products.fold(
+      0, (value, p) => value + p.price * (quantities[p.name] ?? 0));
+  Future<void> loadSharedProducts() async {
+    try {
+      final snapshot =
+          await FirebaseFirestore.instance.collection('customProducts').get();
+      if (!mounted) return;
+      setState(() {
+        for (final d in snapshot.docs) {
+          final x = d.data();
+          final p = Product(
+              name: x['name'].toString(),
+              price: (x['price'] as num).toDouble(),
+              category: 'Personalizados');
+          if (!products
+              .any((q) => q.name.toLowerCase() == p.name.toLowerCase()))
+            customProducts.add(p);
+        }
+      });
+    } catch (_) {}
+  }
+
+  void setQuantity(Product p, int value) => setState(() {
+        if (value <= 0)
+          quantities.remove(p.name);
+        else
+          quantities[p.name] = value;
+      });
+  Future<void> addCustomProduct() async {
+    final n = TextEditingController();
+    final p = TextEditingController();
+    final q = TextEditingController(text: '1');
+    await showDialog(
+        context: context,
+        builder: (dialog) => AlertDialog(
+                title: const Text('Agregar producto personalizado'),
+                content: Column(mainAxisSize: MainAxisSize.min, children: [
+                  TextField(
+                      controller: n,
+                      decoration: const InputDecoration(labelText: 'Nombre')),
+                  TextField(
+                      controller: p,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      decoration:
+                          const InputDecoration(labelText: 'Precio en soles')),
+                  TextField(
+                      controller: q,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(labelText: 'Cantidad'))
+                ]),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(dialog),
+                      child: const Text('Cancelar')),
+                  FilledButton(
+                      onPressed: () async {
+                        final name = n.text.trim();
+                        final price =
+                            double.tryParse(p.text.replaceAll(',', '.'));
+                        final amount = int.tryParse(q.text);
+                        if (name.isEmpty ||
+                            price == null ||
+                            price <= 0 ||
+                            amount == null ||
+                            amount < 1) {
+                          snack(context, 'Completa nombre, precio y cantidad.');
+                          return;
+                        }
+                        Product? found;
+                        for (final product in products) {
+                          if (product.name.toLowerCase() ==
+                              name.toLowerCase()) {
+                            found = product;
+                            break;
+                          }
+                        }
+                        final product = found ??
+                            Product(
+                                name: name,
+                                price: price,
+                                category: 'Personalizados');
+                        try {
+                          await FirebaseFirestore.instance
+                              .collection('customProducts')
+                              .doc(safeKey(name))
+                              .set({
+                            'name': product.name,
+                            'price': product.price,
+                            'createdAt': FieldValue.serverTimestamp()
+                          }, SetOptions(merge: true));
+                          if (!mounted) return;
+                          setState(() {
+                            if (found == null) customProducts.add(product);
+                            quantities[product.name] = amount;
+                          });
+                          if (dialog.mounted) Navigator.pop(dialog);
+                        } catch (e) {
+                          snack(context, 'No se pudo guardar el producto: $e');
+                        }
+                      },
+                      child: const Text('Agregar'))
+                ]));
+    n.dispose();
+    p.dispose();
+    q.dispose();
+  }
+
+  Future<void> save() async {
+    final location = table.text.trim();
+    if (location.isEmpty || quantities.isEmpty) {
+      snack(context, 'Indica mesa/tipo y al menos un producto.');
+      return;
+    }
+    setState(() => saving = true);
+    final items = products
+        .where((p) => quantities.containsKey(p.name))
+        .map((p) => {
+              'name': p.name,
+              'category': p.category,
+              'unitPrice': p.price,
+              'quantity': quantities[p.name],
+              'subtotal': p.price * quantities[p.name]!
+            })
+        .toList();
+    final data = {
+      'tableLabel': location,
+      'customerName': widget.customerName ?? widget.initial?['customerName'],
+      'customerAddress':
+          widget.customerAddress ?? widget.initial?['customerAddress'],
+      'waiterName': widget.initial?['waiterName'] ?? widget.user.name,
+      'createdBy': widget.initial?['createdBy'] ?? widget.user.name,
+      'createdByAvatar':
+          widget.initial?['createdByAvatar'] ?? widget.user.avatar,
+      'notes': notes.text.trim(),
+      'items': items,
+      'total': total,
+      'status': widget.initial?['status'] ?? 'open',
+      'kitchenStatus': widget.initial?['kitchenStatus'] ?? 'pending',
+      'updatedAt': FieldValue.serverTimestamp()
+    };
+    try {
+      final orders = FirebaseFirestore.instance.collection('orders');
+      if (widget.orderId == null)
+        await orders.add({...data, 'createdAt': FieldValue.serverTimestamp()});
+      else
+        await orders.doc(widget.orderId).update(data);
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      if (mounted) {
+        setState(() => saving = false);
+        snack(context, 'No se pudo guardar: $e');
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final query = normalized(search.text);
+    final sorted = [...products]..sort(
+        (a, b) => relevance(b.name, query).compareTo(relevance(a.name, query)));
+    final sections = <String, List<Product>>{};
+    for (final product in sorted) {
+      (sections[product.category] ??= []).add(product);
+    }
+    return Scaffold(
+        appBar: AppBar(
+            title: Text(
+                widget.orderId == null ? 'Nuevo pedido' : 'Editar pedido')),
+        bottomNavigationBar: SafeArea(
+            child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: FilledButton(
+                    onPressed: saving ? null : save,
+                    child: Text(saving
+                        ? 'Guardando...'
+                        : 'Guardar · ${soles.format(total)}')))),
+        body: ListView(padding: const EdgeInsets.all(12), children: [
+          if (widget.initial != null) AuditLine(data: widget.initial!),
+          Align(
+              alignment: Alignment.centerRight,
+              child: Chip(
+                  avatar: const Icon(Icons.table_restaurant, size: 18),
+                  label: Text(table.text))),
+          const SizedBox(height: 8),
+          TextField(
+              controller: search,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.search),
+                  labelText: 'Buscar producto',
+                  hintText: 'Ej.: tamales, cafés, chicharrón')),
+          if (query.isNotEmpty)
+            Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text('Mejores coincidencias arriba',
+                    style: Theme.of(context).textTheme.labelLarge)),
+          for (final section in sections.entries) ...[
+            Padding(
+                padding: const EdgeInsets.only(top: 14, bottom: 3),
+                child: Text(section.key,
+                    style: Theme.of(context).textTheme.titleLarge)),
+            for (final product in section.value)
+              ProductStepper(
+                  product: product,
+                  quantity: quantities[product.name] ?? 0,
+                  onQuantityChanged: (value) => setQuantity(product, value))
+          ],
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+              onPressed: addCustomProduct,
+              icon: const Icon(Icons.add),
+              label: const Text('Agregar producto que no está en la lista')),
+          const SizedBox(height: 14),
+          TextField(
+              controller: notes,
+              maxLines: 3,
+              decoration:
+                  const InputDecoration(labelText: 'Notas para cocina')),
+        ]));
+  }
 }
 
 class _OrderEditorState2 extends State<OrderEditor> {
@@ -1545,8 +2355,12 @@ class _OrderEditorState2 extends State<OrderEditor> {
   @override
   void initState() {
     super.initState();
-    table = TextEditingController(text: widget.initialLocation ?? widget.initial?['tableLabel']?.toString() ?? '');
-    notes = TextEditingController(text: widget.initial?['notes']?.toString() ?? '');
+    table = TextEditingController(
+        text: widget.initialLocation ??
+            widget.initial?['tableLabel']?.toString() ??
+            '');
+    notes =
+        TextEditingController(text: widget.initial?['notes']?.toString() ?? '');
     search = TextEditingController();
     scheduledFor = scheduledDate(widget.initial ?? const <String, dynamic>{});
     scheduledName = widget.initial?['scheduledName']?.toString();
@@ -1554,17 +2368,28 @@ class _OrderEditorState2 extends State<OrderEditor> {
       final name = item['name'].toString();
       quantities[name] = (item['quantity'] as num).toInt();
       if (!catalog.any((product) => product.name == name)) {
-        customProducts.add(Product(name: name, price: (item['unitPrice'] as num).toDouble(), category: item['category']?.toString() ?? 'Extras'));
+        customProducts.add(Product(
+            name: name,
+            price: (item['unitPrice'] as num).toDouble(),
+            category: item['category']?.toString() ?? 'Extras'));
       }
     }
     loadSharedProducts();
   }
 
   @override
-  void dispose() { table.dispose(); notes.dispose(); search.dispose(); super.dispose(); }
+  void dispose() {
+    table.dispose();
+    notes.dispose();
+    search.dispose();
+    super.dispose();
+  }
 
   List<Product> get products => [...catalog, ...customProducts];
-  double get total => products.fold(0, (value, product) => value + product.price * (quantities[product.name] ?? 0));
+  double get total => products.fold(
+      0,
+      (value, product) =>
+          value + product.price * (quantities[product.name] ?? 0));
   List<String> get categories {
     final result = <String>[];
     for (final product in products) {
@@ -1579,12 +2404,15 @@ class _OrderEditorState2 extends State<OrderEditor> {
     if (value.contains('chich')) return Icons.outdoor_grill;
     if (value.contains('combo')) return Icons.restaurant_menu;
     if (value.contains('pan')) return Icons.bakery_dining;
-    if (value.contains('extra')) return Icons.coffee;
+    if (value.contains('bebida')) return Icons.coffee;
+    if (value.contains('extra')) return Icons.auto_awesome;
     return Icons.auto_awesome;
   }
 
   String categoryEmoji(String category) {
     final value = normalized(category);
+    if (value.contains('bebida')) return String.fromCharCode(0x2615);
+    if (value.contains('extra')) return String.fromCharCode(0x2728);
     if (value.contains('tamal')) return '🫔';
     if (value.contains('chich')) return '🍖';
     if (value.contains('combo')) return '🍽️';
@@ -1594,78 +2422,174 @@ class _OrderEditorState2 extends State<OrderEditor> {
   }
 
   Color categoryColor(int index) => const [
-    Color(0xFFFFE2B8), Color(0xFFFFD9D2), Color(0xFFDDF0D9),
-    Color(0xFFDDEBFF), Color(0xFFEADDF7), Color(0xFFFFE3ED),
-  ][index % 6];
+        Color(0xFFFFE2B8),
+        Color(0xFFFFD9D2),
+        Color(0xFFDDF0D9),
+        Color(0xFFDDEBFF),
+        Color(0xFFEADDF7),
+        Color(0xFFFFE3ED),
+      ][index % 6];
 
   Future<void> loadSharedProducts() async {
     try {
-      final snapshot = await FirebaseFirestore.instance.collection('customProducts').get();
+      final snapshot =
+          await FirebaseFirestore.instance.collection('customProducts').get();
       if (!mounted) return;
       setState(() {
         for (final doc in snapshot.docs) {
           final data = doc.data();
-          final product = Product(name: data['name'].toString(), price: (data['price'] as num).toDouble(), category: data['category']?.toString() ?? 'Extras');
-          if (!products.any((existing) => existing.name.toLowerCase() == product.name.toLowerCase())) customProducts.add(product);
+          final product = Product(
+              name: data['name'].toString(),
+              price: (data['price'] as num).toDouble(),
+              category: data['category']?.toString() ?? 'Extras');
+          if (!products.any((existing) =>
+              existing.name.toLowerCase() == product.name.toLowerCase()))
+            customProducts.add(product);
         }
       });
     } catch (_) {}
   }
 
   void setQuantity(Product product, int value) => setState(() {
-    if (value <= 0) quantities.remove(product.name); else quantities[product.name] = value;
-  });
+        if (value <= 0)
+          quantities.remove(product.name);
+        else
+          quantities[product.name] = value;
+      });
 
   Future<void> addCustomProduct() async {
     final name = TextEditingController();
     final price = TextEditingController();
     final amount = TextEditingController(text: '1');
     var category = 'Extras';
-    await showDialog<void>(context: context, builder: (dialog) => AlertDialog(
-      title: const Text('Agregar producto personalizado'),
-      content: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextField(controller: name, decoration: const InputDecoration(labelText: 'Nombre')),
-        TextField(controller: price, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Precio en soles')),
-        TextField(controller: amount, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Cantidad')),
-        StatefulBuilder(builder: (context, setDialogState) => DropdownButtonFormField<String>(
-          initialValue: category,
-          decoration: const InputDecoration(labelText: 'Categoría'),
-          items: categories.map((item) => DropdownMenuItem(value: item, child: Text(item))).toList(),
-          onChanged: (value) => setDialogState(() => category = value ?? category),
-        )),
-      ]),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('Cancelar')),
-        FilledButton(onPressed: () async {
-          final cleanName = name.text.trim();
-          final cleanPrice = double.tryParse(price.text.replaceAll(',', '.'));
-          final cleanAmount = int.tryParse(amount.text);
-          if (cleanName.isEmpty || cleanPrice == null || cleanPrice <= 0 || cleanAmount == null || cleanAmount < 1) { snack(context, 'Completa nombre, precio y cantidad.'); return; }
-          final product = Product(name: cleanName, price: cleanPrice, category: category);
-          try {
-            await FirebaseFirestore.instance.collection('customProducts').doc(safeKey(cleanName)).set({'name': cleanName, 'price': cleanPrice, 'category': category, 'createdAt': FieldValue.serverTimestamp()}, SetOptions(merge: true));
-            if (!mounted) return;
-            setState(() { if (!products.any((item) => item.name.toLowerCase() == cleanName.toLowerCase())) customProducts.add(product); quantities[cleanName] = cleanAmount; });
-            if (dialog.mounted) Navigator.pop(dialog);
-          } catch (error) { snack(context, 'No se pudo guardar el producto: $error'); }
-        }, child: const Text('Agregar')),
-      ],
-    ));
-    name.dispose(); price.dispose(); amount.dispose();
+    await showDialog<void>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+              title: const Text('Agregar producto personalizado'),
+              content: Column(mainAxisSize: MainAxisSize.min, children: [
+                TextField(
+                    controller: name,
+                    decoration: const InputDecoration(labelText: 'Nombre')),
+                TextField(
+                    controller: price,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    decoration:
+                        const InputDecoration(labelText: 'Precio en soles')),
+                TextField(
+                    controller: amount,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'Cantidad')),
+                StatefulBuilder(
+                    builder: (context, setDialogState) =>
+                        DropdownButtonFormField<String>(
+                          initialValue: category,
+                          decoration:
+                              const InputDecoration(labelText: 'Categoría'),
+                          items: categories
+                              .map((item) => DropdownMenuItem(
+                                  value: item, child: Text(item)))
+                              .toList(),
+                          onChanged: (value) => setDialogState(
+                              () => category = value ?? category),
+                        )),
+              ]),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(dialog),
+                    child: const Text('Cancelar')),
+                FilledButton(
+                    onPressed: () async {
+                      final cleanName = name.text.trim();
+                      final cleanPrice =
+                          double.tryParse(price.text.replaceAll(',', '.'));
+                      final cleanAmount = int.tryParse(amount.text);
+                      if (cleanName.isEmpty ||
+                          cleanPrice == null ||
+                          cleanPrice <= 0 ||
+                          cleanAmount == null ||
+                          cleanAmount < 1) {
+                        snack(context, 'Completa nombre, precio y cantidad.');
+                        return;
+                      }
+                      final product = Product(
+                          name: cleanName,
+                          price: cleanPrice,
+                          category: category);
+                      try {
+                        await FirebaseFirestore.instance
+                            .collection('customProducts')
+                            .doc(safeKey(cleanName))
+                            .set({
+                          'name': cleanName,
+                          'price': cleanPrice,
+                          'category': category,
+                          'createdAt': FieldValue.serverTimestamp()
+                        }, SetOptions(merge: true));
+                        if (!mounted) return;
+                        setState(() {
+                          if (!products.any((item) =>
+                              item.name.toLowerCase() ==
+                              cleanName.toLowerCase()))
+                            customProducts.add(product);
+                          quantities[cleanName] = cleanAmount;
+                        });
+                        if (dialog.mounted) Navigator.pop(dialog);
+                      } catch (error) {
+                        snack(
+                            context, 'No se pudo guardar el producto: $error');
+                      }
+                    },
+                    child: const Text('Agregar')),
+              ],
+            ));
+    name.dispose();
+    price.dispose();
+    amount.dispose();
   }
 
   Future<void> scheduleOrder() async {
-    var chosenDate = scheduledFor ?? DateTime.now().add(const Duration(days: 1));
-    final date = await showDatePicker(context: context, firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 365)), initialDate: chosenDate);
+    var chosenDate =
+        scheduledFor ?? DateTime.now().add(const Duration(days: 1));
+    final date = await showDatePicker(
+        context: context,
+        firstDate: DateTime.now(),
+        lastDate: DateTime.now().add(const Duration(days: 365)),
+        initialDate: chosenDate);
     if (date == null || !mounted) return;
-    final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(chosenDate));
+    final time = await showTimePicker(
+        context: context, initialTime: TimeOfDay.fromDateTime(chosenDate));
     if (time == null || !mounted) return;
     final name = TextEditingController(text: scheduledName ?? '');
-    final accepted = await showDialog<bool>(context: context, builder: (dialog) => AlertDialog(title: const Text('Programar pedido'), content: TextField(controller: name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Nombre del cliente o referencia')), actions: [TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancelar')), FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Confirmar'))]));
-    final when = DateTime(date.year, date.month, date.day, time.hour, time.minute);
-    if (accepted == true && name.text.trim().isNotEmpty && when.isAfter(DateTime.now())) {
-      setState(() { scheduledFor = when; scheduledName = name.text.trim(); });
-      if (mounted) snack(context, 'Pedido programado para ${DateFormat('dd/MM · HH:mm', 'es_PE').format(when)}. Ahora presiona Programar.');
+    final accepted = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+                title: const Text('Programar pedido'),
+                content: TextField(
+                    controller: name,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: const InputDecoration(
+                        labelText: 'Nombre del cliente o referencia')),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(dialog, false),
+                      child: const Text('Cancelar')),
+                  FilledButton(
+                      onPressed: () => Navigator.pop(dialog, true),
+                      child: const Text('Confirmar'))
+                ]));
+    final when =
+        DateTime(date.year, date.month, date.day, time.hour, time.minute);
+    if (accepted == true &&
+        name.text.trim().isNotEmpty &&
+        when.isAfter(DateTime.now())) {
+      setState(() {
+        scheduledFor = when;
+        scheduledName = name.text.trim();
+      });
+      if (mounted)
+        snack(context,
+            'Pedido programado para ${DateFormat('dd/MM · HH:mm', 'es_PE').format(when)}. Ahora presiona Programar.');
     } else if (accepted == true && mounted) {
       snack(context, 'Indica un nombre y una fecha/hora futura.');
     }
@@ -1674,47 +2598,81 @@ class _OrderEditorState2 extends State<OrderEditor> {
 
   Future<void> save() async {
     final location = table.text.trim();
-    if (location.isEmpty || quantities.isEmpty) { snack(context, 'Indica mesa/tipo y al menos un producto.'); return; }
+    if (location.isEmpty || quantities.isEmpty) {
+      snack(context, 'Indica mesa/tipo y al menos un producto.');
+      return;
+    }
     setState(() => saving = true);
-    final items = products.where((product) => quantities.containsKey(product.name)).map((product) => {'name': product.name, 'category': product.category, 'unitPrice': product.price, 'quantity': quantities[product.name], 'subtotal': product.price * quantities[product.name]!}).toList();
+    final items = products
+        .where((product) => quantities.containsKey(product.name))
+        .map((product) => {
+              'name': product.name,
+              'category': product.category,
+              'unitPrice': product.price,
+              'quantity': quantities[product.name],
+              'subtotal': product.price * quantities[product.name]!
+            })
+        .toList();
     final data = {
       'tableLabel': location,
       'customerName': widget.customerName ?? widget.initial?['customerName'],
-      'customerAddress': widget.customerAddress ?? widget.initial?['customerAddress'],
-      'customerReference': widget.customerReference ?? widget.initial?['customerReference'],
+      'customerAddress':
+          widget.customerAddress ?? widget.initial?['customerAddress'],
+      'customerReference':
+          widget.customerReference ?? widget.initial?['customerReference'],
       'waiterName': widget.initial?['waiterName'] ?? widget.user.name,
       'createdBy': widget.initial?['createdBy'] ?? widget.user.name,
-      'createdByAvatar': widget.initial?['createdByAvatar'] ?? widget.user.avatar,
+      'createdByAvatar':
+          widget.initial?['createdByAvatar'] ?? widget.user.avatar,
       'notes': notes.text.trim(),
       'items': items,
       'total': total,
       'status': widget.initial?['status'] == 'closed' ? 'closed' : 'open',
-      'scheduledFor': scheduledFor == null ? (widget.initial?['scheduledFor']) : Timestamp.fromDate(scheduledFor!),
+      'scheduledFor': scheduledFor == null
+          ? (widget.initial?['scheduledFor'])
+          : Timestamp.fromDate(scheduledFor!),
       'scheduledName': scheduledName ?? widget.initial?['scheduledName'],
       'kitchenStatus': widget.initial?['kitchenStatus'] ?? 'pending',
       'updatedAt': FieldValue.serverTimestamp(),
     };
     try {
       final orders = FirebaseFirestore.instance.collection('orders');
-      if (widget.orderId == null) await orders.add({...data, 'createdAt': FieldValue.serverTimestamp()}); else await orders.doc(widget.orderId).update(data);
+      if (widget.orderId == null)
+        await orders.add({...data, 'createdAt': FieldValue.serverTimestamp()});
+      else
+        await orders.doc(widget.orderId).update(data);
       if (mounted) Navigator.pop(context, true);
     } catch (error) {
-      if (mounted) { setState(() => saving = false); snack(context, 'No se pudo guardar: $error'); }
+      if (mounted) {
+        setState(() => saving = false);
+        snack(context, 'No se pudo guardar: $error');
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final query = normalized(search.text);
-    final sorted = [...products]..sort((a, b) => relevance(b.name, query).compareTo(relevance(a.name, query)));
+    final sorted = [...products]..sort(
+        (a, b) => relevance(b.name, query).compareTo(relevance(a.name, query)));
     final visibleProducts = query.isNotEmpty
         ? sorted
         : selectedCategory == null
             ? <Product>[]
-            : sorted.where((product) => product.category == selectedCategory).toList();
+            : sorted
+                .where((product) => product.category == selectedCategory)
+                .toList();
     final sections = <String, List<Product>>{};
-    for (final product in visibleProducts) { (sections[product.category] ??= []).add(product); }
-    final locationLabel = table.text.trim().isEmpty ? 'Pedido' : table.text.trim();
+    for (final product in visibleProducts) {
+      (sections[product.category] ??= []).add(product);
+    }
+    final selectedProducts = products
+        .where((product) => (quantities[product.name] ?? 0) > 0)
+        .toList();
+    final selectedUnits = selectedProducts.fold<int>(
+        0, (sum, product) => sum + (quantities[product.name] ?? 0));
+    final locationLabel =
+        table.text.trim().isEmpty ? 'Pedido' : table.text.trim();
     final locationIcon = switch (locationLabel) {
       'Para llevar' => Icons.shopping_bag,
       'Delivery' => Icons.delivery_dining,
@@ -1727,119 +2685,218 @@ class _OrderEditorState2 extends State<OrderEditor> {
         selectedCategory = null;
       });
     }
+
     return PopScope(
       canPop: selectedCategory == null,
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop && selectedCategory != null) returnToCategories();
       },
       child: Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: selectedCategory == null,
-        leading: selectedCategory == null
-            ? null
-            : IconButton(
-                tooltip: 'Ver categorías',
-                icon: const Icon(Icons.arrow_back),
-                onPressed: returnToCategories,
-              ),
-        title: Text(
-          widget.orderId == null ? 'Nuevo pedido' : 'Editar pedido',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        actions: [
-          ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: compactHeader ? 122 : 168,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Chip(
-                avatar: Icon(locationIcon, size: 18),
-                label: Text(
-                  locationLabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+        appBar: AppBar(
+          automaticallyImplyLeading: selectedCategory == null,
+          leading: selectedCategory == null
+              ? null
+              : IconButton(
+                  tooltip: 'Ver categorías',
+                  icon: const Icon(Icons.arrow_back),
+                  onPressed: returnToCategories,
                 ),
-                visualDensity: VisualDensity.compact,
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-            ),
+          title: Text(
+            widget.orderId == null ? 'Nuevo pedido' : 'Editar pedido',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-          PopupMenuButton<String>(
-            tooltip: 'Más opciones',
-            icon: const Icon(
-              Icons.more_vert,
-              color: CesarinColors.cream,
-            ),
-            onSelected: (value) {
-              if (value == 'schedule') scheduleOrder();
-            },
-            itemBuilder: (_) => const [
-              PopupMenuItem(
-                value: 'schedule',
-                child: ListTile(
-                  leading: Icon(Icons.schedule),
-                  title: Text('Programar pedido'),
+          actions: [
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: compactHeader ? 122 : 168,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Chip(
+                  avatar: Icon(locationIcon, size: 18),
+                  label: Text(
+                    locationLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
               ),
-            ],
-          ),
-        ],
-      ),
-      bottomNavigationBar: SafeArea(child: Padding(padding: const EdgeInsets.all(12), child: FilledButton(onPressed: saving ? null : save, child: Text(saving ? 'Guardando...' : '${scheduledFor == null ? 'Guardar' : 'Programar'} · ${soles.format(total)}')))),
-      body: ListView(padding: const EdgeInsets.all(12), children: [
-        if (widget.initial != null) AuditLine(data: widget.initial!),
-        if (scheduledFor != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Chip(avatar: const Icon(Icons.schedule, size: 18), label: Text('Programado: ${DateFormat('dd/MM · HH:mm', 'es_PE').format(scheduledFor!)} · ${scheduledName ?? ''}'))),
-        TextField(controller: search, onChanged: (_) => setState(() {}), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'Buscar producto', hintText: 'Ej.: tamales, cafés, chicharrón')),
-        if (query.isEmpty && selectedCategory == null) ...[
-          const SizedBox(height: 16),
-          Text('Elige una categoría', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 10),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 1.22),
-            itemCount: categories.length,
-            itemBuilder: (context, index) {
-              final category = categories[index];
-              return Semantics(
-                button: true,
-                label: 'Abrir categoría $category',
-                child: Material(
-                  color: categoryColor(index),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CesarinRadius.featured), side: const BorderSide(color: CesarinColors.outline, width: 1.2)),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () => setState(() => selectedCategory = category),
-                    child: Padding(
-                      padding: const EdgeInsets.all(CesarinSpacing.md),
-                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Text(categoryEmoji(category), style: const TextStyle(fontSize: 42)),
-                        const SizedBox(height: 6),
-                        Text(category, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                        const SizedBox(height: 2),
-                        Icon(categoryIcon(category), size: 19, color: CesarinColors.espresso),
-                      ]),
-                    ),
+            ),
+            PopupMenuButton<String>(
+              tooltip: 'Más opciones',
+              icon: const Icon(
+                Icons.more_vert,
+                color: CesarinColors.cream,
+              ),
+              onSelected: (value) {
+                if (value == 'schedule') scheduleOrder();
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(
+                  value: 'schedule',
+                  child: ListTile(
+                    leading: Icon(Icons.schedule),
+                    title: Text('Programar pedido'),
                   ),
                 ),
-              );
-            },
-          ),
-        ] else ...[
-          if (query.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text('Mejores coincidencias arriba', style: Theme.of(context).textTheme.labelLarge)),
-          for (final section in sections.entries) ...[
-            Padding(padding: const EdgeInsets.only(top: 14, bottom: 3), child: Text(section.key, style: Theme.of(context).textTheme.titleLarge)),
-            for (final product in section.value) ProductStepper(product: product, quantity: quantities[product.name] ?? 0, onQuantityChanged: (value) => setQuantity(product, value)),
+              ],
+            ),
           ],
-          if (visibleProducts.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('No hay productos en esta categoría.'))),
-        ],
-        const SizedBox(height: 10),
-        OutlinedButton.icon(onPressed: addCustomProduct, icon: const Icon(Icons.add), label: const Text('Agregar producto que no está en la lista')),
-        const SizedBox(height: 14),
-        TextField(controller: notes, maxLines: 3, decoration: const InputDecoration(labelText: 'Notas para cocina')),
-      ]),
+        ),
+        bottomNavigationBar: SafeArea(
+            child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: FilledButton(
+                    onPressed: saving ? null : save,
+                    child: Text(saving
+                        ? 'Guardando...'
+                        : '${scheduledFor == null ? 'Guardar' : 'Programar'} · ${soles.format(total)}')))),
+        body: ListView(padding: const EdgeInsets.all(12), children: [
+          if (widget.initial != null) AuditLine(data: widget.initial!),
+          if (scheduledFor != null)
+            Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Chip(
+                    avatar: const Icon(Icons.schedule, size: 18),
+                    label: Text(
+                        'Programado: ${DateFormat('dd/MM · HH:mm', 'es_PE').format(scheduledFor!)} · ${scheduledName ?? ''}'))),
+          TextField(
+              controller: search,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.search),
+                  labelText: 'Buscar producto',
+                  hintText: 'Ej.: tamales, cafés, chicharrón')),
+          // El resumen se muestra en la vista de categorías. Así, al sumar el
+          // primer producto no se desplaza la lista que el mesero está leyendo.
+          if (selectedProducts.isNotEmpty &&
+              selectedCategory == null &&
+              query.isEmpty)
+            Card(
+              margin: const EdgeInsets.only(top: 12),
+              child: ExpansionTile(
+                leading: const Icon(Icons.receipt_long),
+                title: Text(
+                  'Resumen previo · $selectedUnits ${selectedUnits == 1 ? 'producto' : 'productos'}',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                subtitle: Text('Total: ${soles.format(total)} · Toca para revisar'),
+                children: [
+                  const Divider(height: 1),
+                  for (final product in selectedProducts)
+                    ListTile(
+                      dense: true,
+                      leading: CircleAvatar(
+                        radius: 15,
+                        child: Text('${quantities[product.name]}'),
+                      ),
+                      title: Text(product.name),
+                      trailing: Text(
+                        soles.format(product.price * quantities[product.name]!),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        'Total: ${soles.format(total)}',
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (query.isEmpty && selectedCategory == null) ...[
+            const SizedBox(height: 16),
+            Text('Elige una categoría',
+                style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 10),
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                  childAspectRatio: 1.22),
+              itemCount: categories.length,
+              itemBuilder: (context, index) {
+                final category = categories[index];
+                return Semantics(
+                  button: true,
+                  label: 'Abrir categoría $category',
+                  child: Material(
+                    color: categoryColor(index),
+                    shape: RoundedRectangleBorder(
+                        borderRadius:
+                            BorderRadius.circular(CesarinRadius.featured),
+                        side: const BorderSide(
+                            color: CesarinColors.outline, width: 1.2)),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () => setState(() => selectedCategory = category),
+                      child: Padding(
+                        padding: const EdgeInsets.all(CesarinSpacing.md),
+                        child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(categoryIcon(category),
+                                  size: 52, color: CesarinColors.espresso),
+                              const SizedBox(height: 6),
+                              Text(category,
+                                  textAlign: TextAlign.center,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium
+                                      ?.copyWith(fontWeight: FontWeight.w800)),
+                            ]),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ] else ...[
+            if (query.isNotEmpty)
+              Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text('Mejores coincidencias arriba',
+                      style: Theme.of(context).textTheme.labelLarge)),
+            for (final section in sections.entries) ...[
+              Padding(
+                  padding: const EdgeInsets.only(top: 14, bottom: 3),
+                  child: Text(section.key,
+                      style: Theme.of(context).textTheme.titleLarge)),
+              for (final product in section.value)
+                ProductStepper(
+                    product: product,
+                    quantity: quantities[product.name] ?? 0,
+                    onQuantityChanged: (value) => setQuantity(product, value)),
+            ],
+            if (visibleProducts.isEmpty)
+              const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Center(
+                      child: Text('No hay productos en esta categoría.'))),
+          ],
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+              onPressed: addCustomProduct,
+              icon: const Icon(Icons.add),
+              label: const Text('Agregar producto que no está en la lista')),
+          const SizedBox(height: 14),
+          TextField(
+              controller: notes,
+              maxLines: 3,
+              decoration:
+                  const InputDecoration(labelText: 'Notas para cocina')),
+        ]),
       ),
     );
   }
@@ -1853,7 +2910,11 @@ class OrderDetail extends StatelessWidget { const OrderDetail({super.key, requir
 */
 */
 class ProductStepper extends StatefulWidget {
-  const ProductStepper({super.key, required this.product, required this.quantity, required this.onQuantityChanged});
+  const ProductStepper(
+      {super.key,
+      required this.product,
+      required this.quantity,
+      required this.onQuantityChanged});
   final Product product;
   final int quantity;
   final ValueChanged<int> onQuantityChanged;
@@ -1898,150 +2959,229 @@ class _ProductStepperState extends State<ProductStepper> {
 
   @override
   Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(CesarinSpacing.md),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final stackControls = constraints.maxWidth < 430;
-          final productInfo = Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                widget.product.name,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w800,
-                  color: CesarinColors.ink,
-                ),
-              ),
-              if (widget.product.description?.trim().isNotEmpty == true) ...[
-                const SizedBox(height: 3),
-                Text(widget.product.description!, style: Theme.of(context).textTheme.bodyMedium),
-              ],
-              const SizedBox(height: CesarinSpacing.xxs),
-              Text(
-                soles.format(widget.product.price),
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: CesarinColors.terracotta,
-                ),
-              ),
-            ],
-          );
-          final controls = Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconButton(
-                tooltip: 'Quitar ${widget.product.name}',
-                iconSize: 36,
-                style: IconButton.styleFrom(
-                  minimumSize: const Size(52, 52),
-                  backgroundColor: CesarinColors.peach,
-                ),
-                onPressed: widget.quantity == 0
-                    ? null
-                    : () => widget.onQuantityChanged(widget.quantity - 1),
-                icon: const Icon(Icons.remove),
-              ),
-              const SizedBox(width: CesarinSpacing.xs),
-              SizedBox(
-                width: 72,
-                child: TextFormField(
-                  key: ValueKey(widget.product.name),
-                  controller: quantityController,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
+        child: Padding(
+          padding: const EdgeInsets.all(CesarinSpacing.md),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final stackControls = constraints.maxWidth < 430;
+              final productInfo = Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    widget.product.name,
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
+                          color: CesarinColors.ink,
+                        ),
                   ),
-                  keyboardType: TextInputType.number,
-                  textInputAction: TextInputAction.done,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: const InputDecoration(
-                    isDense: true,
-                    contentPadding: EdgeInsets.symmetric(
-                      vertical: 14,
-                      horizontal: 6,
+                  if (widget.product.description?.trim().isNotEmpty ==
+                      true) ...[
+                    const SizedBox(height: 3),
+                    Text(widget.product.description!,
+                        style: Theme.of(context).textTheme.bodyMedium),
+                  ],
+                  const SizedBox(height: CesarinSpacing.xxs),
+                  Text(
+                    soles.format(widget.product.price),
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: CesarinColors.terracotta,
+                        ),
+                  ),
+                ],
+              );
+              final controls = Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: 'Quitar ${widget.product.name}',
+                    iconSize: 36,
+                    style: IconButton.styleFrom(
+                      minimumSize: const Size(52, 52),
+                      backgroundColor: CesarinColors.peach,
+                    ),
+                    onPressed: widget.quantity == 0
+                        ? null
+                        : () => widget.onQuantityChanged(widget.quantity - 1),
+                    icon: const Icon(Icons.remove),
+                  ),
+                  const SizedBox(width: CesarinSpacing.xs),
+                  SizedBox(
+                    width: 72,
+                    child: TextFormField(
+                      key: ValueKey(widget.product.name),
+                      controller: quantityController,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                      keyboardType: TextInputType.number,
+                      textInputAction: TextInputAction.done,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      decoration: const InputDecoration(
+                        isDense: true,
+                        contentPadding: EdgeInsets.symmetric(
+                          vertical: 14,
+                          horizontal: 6,
+                        ),
+                      ),
+                      onChanged: commitQuantity,
+                      onFieldSubmitted: commitQuantity,
+                      onTapOutside: (_) {
+                        commitQuantity(quantityController.text);
+                        FocusManager.instance.primaryFocus?.unfocus();
+                      },
                     ),
                   ),
-                  onChanged: commitQuantity,
-                  onFieldSubmitted: commitQuantity,
-                  onTapOutside: (_) {
-                    commitQuantity(quantityController.text);
-                    FocusManager.instance.primaryFocus?.unfocus();
-                  },
-                ),
-              ),
-              const SizedBox(width: CesarinSpacing.xs),
-              IconButton(
-                tooltip: 'Agregar ${widget.product.name}',
-                iconSize: 36,
-                style: IconButton.styleFrom(
-                  minimumSize: const Size(52, 52),
-                  backgroundColor: CesarinColors.gold,
-                  foregroundColor: CesarinColors.espresso,
-                ),
-                onPressed: () =>
-                    widget.onQuantityChanged(widget.quantity + 1),
-                icon: const Icon(Icons.add),
-              ),
-            ],
-          );
+                  const SizedBox(width: CesarinSpacing.xs),
+                  IconButton(
+                    tooltip: 'Agregar ${widget.product.name}',
+                    iconSize: 36,
+                    style: IconButton.styleFrom(
+                      minimumSize: const Size(52, 52),
+                      backgroundColor: CesarinColors.gold,
+                      foregroundColor: CesarinColors.espresso,
+                    ),
+                    onPressed: () =>
+                        widget.onQuantityChanged(widget.quantity + 1),
+                    icon: const Icon(Icons.add),
+                  ),
+                ],
+              );
 
-          if (stackControls) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                productInfo,
-                const SizedBox(height: CesarinSpacing.sm),
-                Align(alignment: Alignment.centerRight, child: controls),
-              ],
-            );
-          }
-          return Row(
-            children: [
-              Expanded(child: productInfo),
-              const SizedBox(width: CesarinSpacing.sm),
-              controls,
-            ],
-          );
-        },
-      ),
-    ),
-  );
+              if (stackControls) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    productInfo,
+                    const SizedBox(height: CesarinSpacing.sm),
+                    Align(alignment: Alignment.centerRight, child: controls),
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(child: productInfo),
+                  const SizedBox(width: CesarinSpacing.sm),
+                  controls,
+                ],
+              );
+            },
+          ),
+        ),
+      );
 }
 
 class OrderDetail extends StatelessWidget {
   const OrderDetail({super.key, required this.doc, required this.user});
   final DocumentSnapshot<Map<String, dynamic>> doc;
   final AppUser user;
-  Future<void> editOrder(BuildContext context, Map<String, dynamic> data) async {
-    final saved = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => OrderEditor(user: user, orderId: doc.id, initial: data)));
+  Future<void> editOrder(
+      BuildContext context, Map<String, dynamic> data) async {
+    final saved = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(
+            builder: (_) =>
+                OrderEditor(user: user, orderId: doc.id, initial: data)));
     if (saved != true || !context.mounted) return;
     final refreshed = await doc.reference.get();
     if (context.mounted && refreshed.exists) {
-      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => OrderDetail(doc: refreshed, user: user)));
+      Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+              builder: (_) => OrderDetail(doc: refreshed, user: user)));
     }
   }
-  @override Widget build(BuildContext context) {
+
+  @override
+  Widget build(BuildContext context) {
     final data = doc.data()!;
     final manager = user.role == 'manager';
     final editable = isActiveOrder(data) || manager;
     final marked = data['deleteRequested'] == true;
     return Scaffold(
       appBar: AppBar(title: Text(orderLocation(data)), actions: [
-        if (editable) IconButton(tooltip: 'Editar pedido', onPressed: () => editOrder(context, data), icon: const Icon(Icons.edit)),
-        PopupMenuButton<String>(tooltip: 'Más opciones', onSelected: (value) { if (value == 'delete') confirmOrderDelete(context, doc.id); if (value == 'mark') requestOrderDeletion(context, doc.id, user); }, itemBuilder: (_) => [if (manager) const PopupMenuItem(value: 'delete', child: ListTile(leading: Icon(Icons.delete_forever), title: Text('Borrar pedido'))), if (!manager && !marked) const PopupMenuItem(value: 'mark', child: ListTile(leading: Icon(Icons.delete_outline), title: Text('Marcar para borrar')))]),
+        if (editable)
+          IconButton(
+              tooltip: 'Editar pedido',
+              onPressed: () => editOrder(context, data),
+              icon: const Icon(Icons.edit)),
+        PopupMenuButton<String>(
+            tooltip: 'Más opciones',
+            onSelected: (value) {
+              if (value == 'delete') confirmOrderDelete(context, doc.id);
+              if (value == 'mark') requestOrderDeletion(context, doc.id, user);
+            },
+            itemBuilder: (_) => [
+                  if (manager)
+                    const PopupMenuItem(
+                        value: 'delete',
+                        child: ListTile(
+                            leading: Icon(Icons.delete_forever),
+                            title: Text('Borrar pedido'))),
+                  if (!manager && !marked)
+                    const PopupMenuItem(
+                        value: 'mark',
+                        child: ListTile(
+                            leading: Icon(Icons.delete_outline),
+                            title: Text('Marcar para borrar')))
+                ]),
       ]),
       body: ListView(padding: const EdgeInsets.all(14), children: [
         AuditLine(data: data),
-        if (marked) const Padding(padding: EdgeInsets.only(top: 8), child: Chip(avatar: Icon(Icons.delete_outline, size: 18), label: Text('Marcado para borrar'))),
-        if (usesCustomerDetails(data)) Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(orderLocation(data), style: Theme.of(context).textTheme.titleMedium), const SizedBox(height: 6), Text('Nombre: ${readOrderText(data, 'customerName').isEmpty ? 'Sin registrar' : readOrderText(data, 'customerName')}'), Text('Dirección: ${readOrderText(data, 'customerAddress').isEmpty ? 'Sin registrar' : readOrderText(data, 'customerAddress')}'), Text('Referencia: ${readOrderText(data, 'customerReference').isEmpty ? 'Sin registrar' : readOrderText(data, 'customerReference')}')]))) ,
-        if (hasMissingCustomerDetails(data)) Padding(padding: const EdgeInsets.only(top: 8), child: OutlinedButton.icon(onPressed: () async { final saved = await completeMissingCustomerDetails(context, doc.id, data); if (saved && context.mounted) { Navigator.pop(context); snack(context, 'Datos del pedido guardados.'); } }, icon: const Icon(Icons.edit_location_alt_outlined), label: const Text('Completar datos del pedido'))),
-        if (readOrderText(data, 'notes').isNotEmpty) Card(color: CesarinColors.peach, child: ListTile(leading: const Icon(Icons.sticky_note_2_outlined), title: const Text('Notas para cocina'), subtitle: Text(readOrderText(data, 'notes')))),
+        if (marked)
+          const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Chip(
+                  avatar: Icon(Icons.delete_outline, size: 18),
+                  label: Text('Marcado para borrar'))),
+        if (usesCustomerDetails(data))
+          Card(
+              child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(orderLocation(data),
+                            style: Theme.of(context).textTheme.titleMedium),
+                        const SizedBox(height: 6),
+                        Text(
+                            'Nombre: ${readOrderText(data, 'customerName').isEmpty ? 'Sin registrar' : readOrderText(data, 'customerName')}'),
+                        Text(
+                            'Dirección: ${readOrderText(data, 'customerAddress').isEmpty ? 'Sin registrar' : readOrderText(data, 'customerAddress')}'),
+                        Text(
+                            'Referencia: ${readOrderText(data, 'customerReference').isEmpty ? 'Sin registrar' : readOrderText(data, 'customerReference')}')
+                      ]))),
+        if (hasMissingCustomerDetails(data))
+          Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: OutlinedButton.icon(
+                  onPressed: () async {
+                    final saved = await completeMissingCustomerDetails(
+                        context, doc.id, data);
+                    if (saved && context.mounted) {
+                      Navigator.pop(context);
+                      snack(context, 'Datos del pedido guardados.');
+                    }
+                  },
+                  icon: const Icon(Icons.edit_location_alt_outlined),
+                  label: const Text('Completar datos del pedido'))),
+        if (readOrderText(data, 'notes').isNotEmpty)
+          Card(
+              color: CesarinColors.peach,
+              child: ListTile(
+                  leading: const Icon(Icons.sticky_note_2_outlined),
+                  title: const Text('Notas para cocina'),
+                  subtitle: Text(readOrderText(data, 'notes')))),
         const Divider(),
-        ...((data['items'] as List? ?? []).map((i) => ListTile(title: Text(i['name'].toString()), trailing: Text('${i['quantity']} × ${soles.format((i['unitPrice'] as num).toDouble())}')))),
+        ...((data['items'] as List? ?? []).map((i) => ListTile(
+            title: Text(i['name'].toString()),
+            trailing: Text(
+                '${i['quantity']} × ${soles.format((i['unitPrice'] as num).toDouble())}')))),
         const SizedBox(height: 12),
-        Text('Total: ${soles.format((data['total'] as num).toDouble())}', style: Theme.of(context).textTheme.titleLarge),
+        Text('Total: ${soles.format((data['total'] as num).toDouble())}',
+            style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 12),
         OrderControls(id: doc.id, data: data, user: user),
       ]),
@@ -2049,43 +3189,180 @@ class OrderDetail extends StatelessWidget {
   }
 }
 
-Future<bool> completeMissingCustomerDetails(BuildContext context, String orderId, Map<String, dynamic> data) async {
+Future<bool> completeMissingCustomerDetails(
+    BuildContext context, String orderId, Map<String, dynamic> data) async {
   final name = TextEditingController(text: readOrderText(data, 'customerName'));
-  final address = TextEditingController(text: readOrderText(data, 'customerAddress'));
-  final reference = TextEditingController(text: readOrderText(data, 'customerReference'));
+  final address =
+      TextEditingController(text: readOrderText(data, 'customerAddress'));
+  final reference =
+      TextEditingController(text: readOrderText(data, 'customerReference'));
   final missingName = name.text.trim().isEmpty;
   final missingAddress = address.text.trim().isEmpty;
   final missingReference = reference.text.trim().isEmpty;
-  final saved = await showDialog<bool>(context: context, builder: (dialog) => AlertDialog(
-    title: const Text('Completar datos del pedido'),
-    content: Column(mainAxisSize: MainAxisSize.min, children: [
-      if (missingName) TextField(controller: name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Nombre (opcional)')),
-      if (missingName) const SizedBox(height: 10),
-      if (missingAddress) TextField(controller: address, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Dirección (opcional)')),
-      if (missingAddress) const SizedBox(height: 10),
-      if (missingReference) TextField(controller: reference, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Referencia (opcional)', hintText: 'Ej.: puerta verde, frente al parque')),
-    ]),
-    actions: [
-      TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancelar')),
-      FilledButton(onPressed: () async {
-        await FirebaseFirestore.instance.collection('orders').doc(orderId).update({
-          if (missingName && name.text.trim().isNotEmpty) 'customerName': name.text.trim(),
-          if (missingAddress && address.text.trim().isNotEmpty) 'customerAddress': address.text.trim(),
-          if (missingReference && reference.text.trim().isNotEmpty) 'customerReference': reference.text.trim(),
-          'updatedAt': FieldValue.serverTimestamp(),
-        });
-        if (dialog.mounted) Navigator.pop(dialog, true);
-      }, child: const Text('Guardar')),
-    ],
-  ));
-  name.dispose(); address.dispose(); reference.dispose();
+  final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+            title: const Text('Completar datos del pedido'),
+            content: Column(mainAxisSize: MainAxisSize.min, children: [
+              if (missingName)
+                TextField(
+                    controller: name,
+                    textCapitalization: TextCapitalization.words,
+                    decoration:
+                        const InputDecoration(labelText: 'Nombre (opcional)')),
+              if (missingName) const SizedBox(height: 10),
+              if (missingAddress)
+                TextField(
+                    controller: address,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(
+                        labelText: 'Dirección (opcional)')),
+              if (missingAddress) const SizedBox(height: 10),
+              if (missingReference)
+                TextField(
+                    controller: reference,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(
+                        labelText: 'Referencia (opcional)',
+                        hintText: 'Ej.: puerta verde, frente al parque')),
+            ]),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(dialog, false),
+                  child: const Text('Cancelar')),
+              FilledButton(
+                  onPressed: () async {
+                    await FirebaseFirestore.instance
+                        .collection('orders')
+                        .doc(orderId)
+                        .update({
+                      if (missingName && name.text.trim().isNotEmpty)
+                        'customerName': name.text.trim(),
+                      if (missingAddress && address.text.trim().isNotEmpty)
+                        'customerAddress': address.text.trim(),
+                      if (missingReference && reference.text.trim().isNotEmpty)
+                        'customerReference': reference.text.trim(),
+                      'updatedAt': FieldValue.serverTimestamp(),
+                    });
+                    if (dialog.mounted) Navigator.pop(dialog, true);
+                  },
+                  child: const Text('Guardar')),
+            ],
+          ));
+  name.dispose();
+  address.dispose();
+  reference.dispose();
   return saved == true;
 }
 
-class AuditLine extends StatelessWidget { const AuditLine({super.key, required this.data}); final Map<String, dynamic> data; @override Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Creó: ${creator(data)} · ${formatTimestamp(data['createdAt'])}'), if (data['chargedBy'] != null) Text('Cobró: ${collector(data)} · ${formatTimestamp(data['closedAt'])}'), if (data['reopenedBy'] != null) Text('Reabrió: ${firstName(data['reopenedBy'])} · ${formatTimestamp(data['reopenedAt'])}'), if (data['previousChargedBy'] != null) Text('Cobro anterior: ${firstName(data['previousChargedBy'])} · ${formatTimestamp(data['previousClosedAt'])}'), if (data['readyAt'] != null) Text('Pedido listo: ${formatTimestamp(data['readyAt'])}')]))); }
+class AuditLine extends StatelessWidget {
+  const AuditLine({super.key, required this.data});
+  final Map<String, dynamic> data;
+  @override
+  Widget build(BuildContext context) => Card(
+      child: Padding(
+          padding: const EdgeInsets.all(12),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(
+                'Creó: ${creator(data)} · ${formatTimestamp(data['createdAt'])}'),
+            if (data['chargedBy'] != null)
+              Text(
+                  'Cobró: ${collector(data)} · ${formatTimestamp(data['closedAt'])}'),
+            if (data['reopenedBy'] != null)
+              Text(
+                  'Reabrió: ${firstName(data['reopenedBy'])} · ${formatTimestamp(data['reopenedAt'])}'),
+            if (data['previousChargedBy'] != null)
+              Text(
+                  'Cobro anterior: ${firstName(data['previousChargedBy'])} · ${formatTimestamp(data['previousClosedAt'])}'),
+            if (data['readyAt'] != null)
+              Text('Pedido listo: ${formatTimestamp(data['readyAt'])}')
+          ])));
+}
 
-class ManagerHome extends StatefulWidget { const ManagerHome({super.key, required this.user}); final AppUser user; @override State<ManagerHome> createState() => _ManagerHomeState2(); }
-class _ManagerHomeState extends State<ManagerHome> { DateTime day = dateOnly(DateTime.now()); Future<void> pickDay() async { final picked = await showDatePicker(context: context, firstDate: DateTime(2024), lastDate: DateTime.now(), initialDate: day); if (picked != null) setState(() => day = dateOnly(picked)); } @override Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: UserTitle(user: widget.user, label: 'Gerencia'), actions: [Link(uri: Uri.parse(sheetsUrl), target: LinkTarget.blank, builder: (context, followLink) => IconButton(tooltip: 'Abrir análisis en Google Sheets', onPressed: followLink, icon: const Icon(Icons.table_chart))), IconButton(tooltip: 'Solicitudes de acceso', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ApprovalScreen())), icon: const Icon(Icons.manage_accounts)), IconButton(onPressed: pickDay, icon: const Icon(Icons.calendar_month)), IconButton(onPressed: () => FirebaseAuth.instance.signOut(), icon: const Icon(Icons.logout))]), body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(stream: FirebaseFirestore.instance.collection('orders').snapshots(), builder: (context, snapshot) { if (snapshot.hasError) return ErrorView(error: snapshot.error); if (!snapshot.hasData) return const Center(child: CircularProgressIndicator()); final docs = snapshot.data!.docs.where((d) => sameDay(orderDate(d.data()), day)).toList()..sort(compareNewest); final closed = docs.where((d) => d.data()['status'] == 'closed').toList(); final open = docs.where((d) => d.data()['status'] == 'open').toList(); final analysis = SalesAnalysis.fromOrders(closed); final total = closed.fold<double>(0, (v, d) => v + (d.data()['total'] as num).toDouble()); return ListView(padding: const EdgeInsets.all(12), children: [DayNavigator(day: day, onChanged: (d) => setState(() => day = d)), Text('Análisis del día', style: Theme.of(context).textTheme.titleLarge), Wrap(spacing: 8, runSpacing: 8, children: [Metric(label: 'Ventas cerradas', value: soles.format(total)), Metric(label: 'Pedidos abiertos', value: '${open.length}'), Metric(label: 'Producto más vendido', value: analysis.topProductLabel)]), const SizedBox(height: 14), Text('Pedidos abiertos', style: Theme.of(context).textTheme.titleLarge), ...open.map((d) => OrderCard(doc: d, user: widget.user, mode: OrderMode.kitchen)), ClosedOrdersSection(orders: closed, user: widget.user), const SizedBox(height: 14), Text('Productos más vendidos', style: Theme.of(context).textTheme.titleLarge), ...analysis.topProducts.map((x) => ListTile(title: Text(x.name), trailing: Text('${x.quantity} und.')))]); })); }
+class ManagerHome extends StatefulWidget {
+  const ManagerHome({super.key, required this.user});
+  final AppUser user;
+  @override
+  State<ManagerHome> createState() => _ManagerHomeState2();
+}
+
+class _ManagerHomeState extends State<ManagerHome> {
+  DateTime day = dateOnly(DateTime.now());
+  Future<void> pickDay() async {
+    final picked = await showDatePicker(
+        context: context,
+        firstDate: DateTime(2024),
+        lastDate: DateTime.now(),
+        initialDate: day);
+    if (picked != null) setState(() => day = dateOnly(picked));
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+      appBar: AppBar(
+          title: UserTitle(user: widget.user, label: 'Gerencia'),
+          actions: [
+            Link(
+                uri: Uri.parse(sheetsUrl),
+                target: LinkTarget.blank,
+                builder: (context, followLink) => IconButton(
+                    tooltip: 'Abrir análisis en Google Sheets',
+                    onPressed: followLink,
+                    icon: const Icon(Icons.table_chart))),
+            IconButton(
+                tooltip: 'Solicitudes de acceso',
+                onPressed: () => Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => const ApprovalScreen())),
+                icon: const Icon(Icons.manage_accounts)),
+            IconButton(
+                onPressed: pickDay, icon: const Icon(Icons.calendar_month)),
+            IconButton(
+                onPressed: () => FirebaseAuth.instance.signOut(),
+                icon: const Icon(Icons.logout))
+          ]),
+      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance.collection('orders').snapshots(),
+          builder: (context, snapshot) {
+            if (snapshot.hasError) return ErrorView(error: snapshot.error);
+            if (!snapshot.hasData)
+              return const Center(child: CircularProgressIndicator());
+            final docs = snapshot.data!.docs
+                .where((d) => sameDay(orderDate(d.data()), day))
+                .toList()
+              ..sort(compareNewest);
+            final closed =
+                docs.where((d) => d.data()['status'] == 'closed').toList();
+            final open =
+                docs.where((d) => d.data()['status'] == 'open').toList();
+            final analysis = SalesAnalysis.fromOrders(closed);
+            final total = closed.fold<double>(
+                0, (v, d) => v + (d.data()['total'] as num).toDouble());
+            return ListView(padding: const EdgeInsets.all(12), children: [
+              DayNavigator(day: day, onChanged: (d) => setState(() => day = d)),
+              Text('Análisis del día',
+                  style: Theme.of(context).textTheme.titleLarge),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                Metric(label: 'Ventas cerradas', value: soles.format(total)),
+                Metric(label: 'Pedidos abiertos', value: '${open.length}'),
+                Metric(
+                    label: 'Producto más vendido',
+                    value: analysis.topProductLabel)
+              ]),
+              const SizedBox(height: 14),
+              Text('Pedidos abiertos',
+                  style: Theme.of(context).textTheme.titleLarge),
+              ...open.map((d) => OrderCard(
+                  doc: d, user: widget.user, mode: OrderMode.kitchen)),
+              ClosedOrdersSection(orders: closed, user: widget.user),
+              const SizedBox(height: 14),
+              Text('Productos más vendidos',
+                  style: Theme.of(context).textTheme.titleLarge),
+              ...analysis.topProducts.map((x) => ListTile(
+                  title: Text(x.name), trailing: Text('${x.quantity} und.')))
+            ]);
+          }));
+}
 
 class _ManagerHomeState2 extends State<ManagerHome> {
   DateTime day = dateOnly(DateTime.now());
@@ -2098,58 +3375,128 @@ class _ManagerHomeState2 extends State<ManagerHome> {
       if (mounted) snack(context, 'No se pudo abrir Google Sheets: $error');
     }
   }
+
   Future<void> pickDay() async {
-    final picked = await showDatePicker(context: context, firstDate: DateTime(2024), lastDate: DateTime.now().add(const Duration(days: 365)), initialDate: day);
+    final picked = await showDatePicker(
+        context: context,
+        firstDate: DateTime(2024),
+        lastDate: DateTime.now().add(const Duration(days: 365)),
+        initialDate: day);
     if (picked != null) setState(() => day = dateOnly(picked));
   }
+
   Future<void> announceUpdate() async {
     try {
-      await FirebaseFirestore.instance.collection('appConfig').doc('version').set({'version': appVersion, 'announcedAt': FieldValue.serverTimestamp()});
-      if (mounted) snack(context, 'Aviso de versión enviado a los usuarios conectados.');
+      await FirebaseFirestore.instance
+          .collection('appConfig')
+          .doc('version')
+          .set({
+        'version': appVersion,
+        'announcedAt': FieldValue.serverTimestamp()
+      });
+      if (mounted)
+        snack(context, 'Aviso de versión enviado a los usuarios conectados.');
     } catch (error) {
       if (mounted) snack(context, 'No se pudo enviar el aviso: $error');
     }
   }
+
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: UserTitle(user: widget.user, label: 'Gerencia'), actions: [
-      OrderFilterMenu(value: filter, onSelected: (value) => setState(() => filter = value)),
-      IconButton(tooltip: 'Abrir análisis en Google Sheets', onPressed: openSheets, icon: const Icon(Icons.table_chart)),
-      IconButton(tooltip: 'Solicitudes de acceso', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ApprovalScreen())), icon: const Icon(Icons.manage_accounts)),
-      IconButton(tooltip: 'Avisar nueva versión', onPressed: announceUpdate, icon: const Icon(Icons.campaign)),
-      IconButton(tooltip: 'Elegir fecha', onPressed: pickDay, icon: const Icon(Icons.calendar_month)),
-    ]),
-    body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance.collection('orders').snapshots(),
-      builder: (context, snapshot) {
-        if (snapshot.hasError) return ErrorView(error: snapshot.error);
-        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-        final allOrders = snapshot.data!.docs;
-        final docs = applyOrderFilter(allOrders.where((doc) => sameDay(orderDisplayDate(doc.data()), day)), widget.user, filter);
-        final closed = docs.where((doc) => doc.data()['status'] == 'closed').toList();
-        final open = docs.where((doc) => isActiveOrder(doc.data())).toList();
-        final analysis = SalesAnalysis.fromOrders(closed);
-        final total = closed.fold<double>(0, (value, doc) => value + (doc.data()['total'] as num? ?? 0).toDouble());
-        return ListView(padding: const EdgeInsets.all(12), children: [
-          DayNavigator(day: day, allowFuture: true, onChanged: (value) => setState(() => day = value)),
-          Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: FilledButton.tonalIcon(onPressed: openSheets, icon: const Icon(Icons.table_chart), label: const Text('Abrir análisis en Google Sheets'))),
-          Text('Análisis del día', style: Theme.of(context).textTheme.titleLarge),
-          Wrap(spacing: 8, runSpacing: 8, children: [Metric(label: 'Ventas cerradas', value: soles.format(total)), Metric(label: 'Pedidos abiertos', value: '${open.length}'), Metric(label: 'Producto más vendido', value: analysis.topProductLabel)]),
-          DeletionRequestsSection(orders: allOrders.where((doc) => doc.data()['deleteRequested'] == true).toList(), user: widget.user),
-          SalesHeatMap(orders: allOrders),
-          const SizedBox(height: 14), Text('Pedidos abiertos', style: Theme.of(context).textTheme.titleLarge),
-          ...open.map((doc) => ImprovedOrderCard(doc: doc, user: widget.user, mode: OrderMode.kitchen)),
-          ClosedOrdersSection(orders: closed, user: widget.user),
-          const SizedBox(height: 14), Text('Productos más vendidos', style: Theme.of(context).textTheme.titleLarge),
-          ...analysis.topProducts.map((item) => ListTile(title: Text(item.name), trailing: Text('${item.quantity} und.'))),
-        ]);
-      },
-    ),
-  );
+        appBar: AppBar(
+            title: UserTitle(user: widget.user, label: 'Gerencia'),
+            actions: [
+              OrderFilterMenu(
+                  value: filter,
+                  onSelected: (value) => setState(() => filter = value)),
+              IconButton(
+                  tooltip: 'Abrir análisis en Google Sheets',
+                  onPressed: openSheets,
+                  icon: const Icon(Icons.table_chart)),
+              IconButton(
+                  tooltip: 'Solicitudes de acceso',
+                  onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const ApprovalScreen())),
+                  icon: const Icon(Icons.manage_accounts)),
+              IconButton(
+                  tooltip: 'Avisar nueva versión',
+                  onPressed: announceUpdate,
+                  icon: const Icon(Icons.campaign)),
+              IconButton(
+                  tooltip: 'Elegir fecha',
+                  onPressed: pickDay,
+                  icon: const Icon(Icons.calendar_month)),
+            ]),
+        body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance.collection('orders').snapshots(),
+          builder: (context, snapshot) {
+            if (snapshot.hasError) return ErrorView(error: snapshot.error);
+            if (!snapshot.hasData)
+              return const Center(child: CircularProgressIndicator());
+            final allOrders = snapshot.data!.docs;
+            final docs = applyOrderFilter(
+                allOrders
+                    .where((doc) => sameDay(orderDisplayDate(doc.data()), day)),
+                widget.user,
+                filter);
+            final closed =
+                docs.where((doc) => doc.data()['status'] == 'closed').toList();
+            final open =
+                docs.where((doc) => isActiveOrder(doc.data())).toList();
+            final analysis = SalesAnalysis.fromOrders(closed);
+            final total = closed.fold<double>(
+                0,
+                (value, doc) =>
+                    value + (doc.data()['total'] as num? ?? 0).toDouble());
+            return ListView(padding: const EdgeInsets.all(12), children: [
+              DayNavigator(
+                  day: day,
+                  allowFuture: true,
+                  onChanged: (value) => setState(() => day = value)),
+              Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: FilledButton.tonalIcon(
+                      onPressed: openSheets,
+                      icon: const Icon(Icons.table_chart),
+                      label: const Text('Abrir análisis en Google Sheets'))),
+              Text('Análisis del día',
+                  style: Theme.of(context).textTheme.titleLarge),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                Metric(label: 'Ventas cerradas', value: soles.format(total)),
+                Metric(label: 'Pedidos abiertos', value: '${open.length}'),
+                Metric(
+                    label: 'Producto más vendido',
+                    value: analysis.topProductLabel)
+              ]),
+              DeletionRequestsSection(
+                  orders: allOrders
+                      .where((doc) => doc.data()['deleteRequested'] == true)
+                      .toList(),
+                  user: widget.user),
+              SalesHeatMap(orders: allOrders),
+              const SizedBox(height: 14),
+              Text('Pedidos abiertos',
+                  style: Theme.of(context).textTheme.titleLarge),
+              ...open.map((doc) => ImprovedOrderCard(
+                  doc: doc, user: widget.user, mode: OrderMode.kitchen)),
+              ClosedOrdersSection(orders: closed, user: widget.user),
+              const SizedBox(height: 14),
+              Text('Productos más vendidos',
+                  style: Theme.of(context).textTheme.titleLarge),
+              ...analysis.topProducts.map((item) => ListTile(
+                  title: Text(item.name),
+                  trailing: Text('${item.quantity} und.'))),
+            ]);
+          },
+        ),
+      );
 }
 
 class DeletionRequestsSection extends StatelessWidget {
-  const DeletionRequestsSection({super.key, required this.orders, required this.user});
+  const DeletionRequestsSection(
+      {super.key, required this.orders, required this.user});
   final List<QueryDocumentSnapshot<Map<String, dynamic>>> orders;
   final AppUser user;
   @override
@@ -2159,18 +3506,28 @@ class DeletionRequestsSection extends StatelessWidget {
       color: orders.isEmpty ? Colors.grey.shade50 : Colors.orange.shade50,
       child: ExpansionTile(
         initiallyExpanded: orders.isNotEmpty,
-        leading: Icon(Icons.delete_outline, color: orders.isEmpty ? Colors.grey : Colors.deepOrange),
+        leading: Icon(Icons.delete_outline,
+            color: orders.isEmpty ? Colors.grey : Colors.deepOrange),
         title: Text('Marcados para borrar (${orders.length})'),
         children: orders.isEmpty
-            ? const [Padding(padding: EdgeInsets.all(14), child: Text('No hay solicitudes pendientes.'))]
+            ? const [
+                Padding(
+                    padding: EdgeInsets.all(14),
+                    child: Text('No hay solicitudes pendientes.'))
+              ]
             : orders.map((doc) {
                 final data = doc.data();
                 return ListTile(
                   leading: const Icon(Icons.warning_amber_rounded),
-                  title: Text('${orderLocation(data)} · ${soles.format(((data['total'] as num?) ?? 0).toDouble())}'),
-                  subtitle: Text('Solicitó: ${data['deleteRequestedBy'] ?? 'Sin dato'} · ${formatTimestamp(data['deleteRequestedAt'])}'),
+                  title: Text(
+                      '${orderLocation(data)} · ${soles.format(((data['total'] as num?) ?? 0).toDouble())}'),
+                  subtitle: Text(
+                      'Solicitó: ${data['deleteRequestedBy'] ?? 'Sin dato'} · ${formatTimestamp(data['deleteRequestedAt'])}'),
                   trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OrderDetail(doc: doc, user: user))),
+                  onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => OrderDetail(doc: doc, user: user))),
                 );
               }).toList(),
       ),
@@ -2186,23 +3543,63 @@ class SalesHeatMap extends StatelessWidget {
     final year = DateTime.now().year;
     final dailySales = <String, double>{};
     for (final doc in orders) {
-      final data = doc.data(); final date = orderDate(data);
+      final data = doc.data();
+      final date = orderDate(data);
       if (data['status'] == 'closed' && date.year == year) {
         final key = DateFormat('yyyy-MM-dd').format(date);
-        dailySales[key] = (dailySales[key] ?? 0) + (data['total'] as num? ?? 0).toDouble();
+        dailySales[key] =
+            (dailySales[key] ?? 0) + (data['total'] as num? ?? 0).toDouble();
       }
     }
-    final maximum = dailySales.values.fold<double>(0, (value, sale) => sale > value ? sale : value);
-    return Card(child: ExpansionTile(title: Text('Mapa de calor de ventas $year'), subtitle: const Text('Rojo más intenso = mayor venta cerrada'), children: [for (var month = 1; month <= 12; month++) _month(context, year, month, dailySales, maximum)]));
+    final maximum = dailySales.values
+        .fold<double>(0, (value, sale) => sale > value ? sale : value);
+    return Card(
+        child: ExpansionTile(
+            title: Text('Mapa de calor de ventas $year'),
+            subtitle: const Text('Rojo más intenso = mayor venta cerrada'),
+            children: [
+          for (var month = 1; month <= 12; month++)
+            _month(context, year, month, dailySales, maximum)
+        ]));
   }
-  Widget _month(BuildContext context, int year, int month, Map<String, double> dailySales, double maximum) {
-    final first = DateTime(year, month, 1); final days = DateTime(year, month + 1, 0).day;
-    final cells = <Widget>[for (var i = 0; i < first.weekday - 1; i++) const SizedBox()];
+
+  Widget _month(BuildContext context, int year, int month,
+      Map<String, double> dailySales, double maximum) {
+    final first = DateTime(year, month, 1);
+    final days = DateTime(year, month + 1, 0).day;
+    final cells = <Widget>[
+      for (var i = 0; i < first.weekday - 1; i++) const SizedBox()
+    ];
     for (var day = 1; day <= days; day++) {
-      final date = DateTime(year, month, day); final sale = dailySales[DateFormat('yyyy-MM-dd').format(date)] ?? 0; final intensity = maximum == 0 ? 0.0 : sale / maximum;
-      cells.add(Tooltip(message: '${DateFormat('dd/MM').format(date)} · ${soles.format(sale)}', child: Container(alignment: Alignment.center, decoration: BoxDecoration(color: Color.lerp(const Color(0xffffeeee), const Color(0xffe57373), intensity), borderRadius: BorderRadius.circular(4)), child: Text('$day', style: const TextStyle(fontSize: 10)))));
+      final date = DateTime(year, month, day);
+      final sale = dailySales[DateFormat('yyyy-MM-dd').format(date)] ?? 0;
+      final intensity = maximum == 0 ? 0.0 : sale / maximum;
+      cells.add(Tooltip(
+          message:
+              '${DateFormat('dd/MM').format(date)} · ${soles.format(sale)}',
+          child: Container(
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                  color: Color.lerp(const Color(0xffffeeee),
+                      const Color(0xffe57373), intensity),
+                  borderRadius: BorderRadius.circular(4)),
+              child: Text('$day', style: const TextStyle(fontSize: 10)))));
     }
-    return Padding(padding: const EdgeInsets.fromLTRB(14, 4, 14, 12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(DateFormat('MMMM', 'es_PE').format(first), style: Theme.of(context).textTheme.titleSmall), const SizedBox(height: 4), GridView.count(crossAxisCount: 7, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), mainAxisSpacing: 3, crossAxisSpacing: 3, childAspectRatio: 1.35, children: cells)]));
+    return Padding(
+        padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(DateFormat('MMMM', 'es_PE').format(first),
+              style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 4),
+          GridView.count(
+              crossAxisCount: 7,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 3,
+              crossAxisSpacing: 3,
+              childAspectRatio: 1.35,
+              children: cells)
+        ]));
   }
 }
 
@@ -2251,54 +3648,196 @@ class ApprovalScreen extends StatelessWidget {
 class ApprovalScreen extends StatelessWidget {
   const ApprovalScreen({super.key});
   static const availableRoles = ['waiter', 'kitchen', 'manager'];
-  @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Personal y permisos')),
-    body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance.collection('users').snapshots(),
-      builder: (context, snapshot) {
-        if (snapshot.hasError) return ErrorView(error: snapshot.error);
-        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-        final people = snapshot.data!.docs;
-        if (people.isEmpty) return const Center(child: Text('Aún no hay solicitudes.'));
-        return ListView(padding: const EdgeInsets.all(12), children: people.map((doc) {
-          final data = doc.data();
-          final pending = data['status'] == 'pending';
-          final roles = (data['roles'] as List? ?? []).map((x) => x.toString()).toSet();
-          final requested = data['requestedRole']?.toString() ?? 'waiter';
-          return Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [ProfileAvatar(photoUrl: data['photoUrl']?.toString(), radius: 22), const SizedBox(width: 10), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(data['name']?.toString() ?? 'Usuario', style: Theme.of(context).textTheme.titleMedium), Text(data['email']?.toString() ?? '')])), if (pending) IconButton(tooltip: 'Rechazar', onPressed: () => FirebaseFirestore.instance.collection('users').doc(doc.id).update({'status': 'rejected', 'updatedAt': FieldValue.serverTimestamp()}), icon: const Icon(Icons.close)), if (pending) IconButton(tooltip: 'Aprobar', color: Colors.green, onPressed: () => FirebaseFirestore.instance.collection('users').doc(doc.id).update({'status': 'approved', 'role': requested, 'roles': [requested], 'approvedAt': FieldValue.serverTimestamp(), 'updatedAt': FieldValue.serverTimestamp()}), icon: const Icon(Icons.check_circle))]),
-            const SizedBox(height: 8),
-            Text(pending ? 'Solicitud pendiente: ${roleLabel(requested)}' : 'Vistas habilitadas'),
-            Wrap(spacing: 6, children: availableRoles.map((role) => FilterChip(label: Text(roleLabel(role)), selected: roles.contains(role), onSelected: pending ? null : (selected) { final next = {...roles}; if (selected) { next.add(role); } else { next.remove(role); } if (next.isEmpty) { snack(context, 'Debe conservar al menos una vista.'); return; } FirebaseFirestore.instance.collection('users').doc(doc.id).update({'roles': next.toList(), 'role': next.first, 'updatedAt': FieldValue.serverTimestamp()}); })).toList()),
-          ])));
-        }).toList());
-      },
-    ),
-  );
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Personal y permisos')),
+        body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance.collection('users').snapshots(),
+          builder: (context, snapshot) {
+            if (snapshot.hasError) return ErrorView(error: snapshot.error);
+            if (!snapshot.hasData)
+              return const Center(child: CircularProgressIndicator());
+            final people = snapshot.data!.docs;
+            if (people.isEmpty)
+              return const Center(child: Text('Aún no hay solicitudes.'));
+            return ListView(
+                padding: const EdgeInsets.all(12),
+                children: people.map((doc) {
+                  final data = doc.data();
+                  final pending = data['status'] == 'pending';
+                  final roles = (data['roles'] as List? ?? [])
+                      .map((x) => x.toString())
+                      .toSet();
+                  final requested =
+                      data['requestedRole']?.toString() ?? 'waiter';
+                  return Card(
+                      child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(children: [
+                                  ProfileAvatar(
+                                      photoUrl: data['photoUrl']?.toString(),
+                                      radius: 22),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                      child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                        Text(
+                                            data['name']?.toString() ??
+                                                'Usuario',
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .titleMedium),
+                                        Text(data['email']?.toString() ?? '')
+                                      ])),
+                                  if (pending)
+                                    IconButton(
+                                        tooltip: 'Rechazar',
+                                        onPressed: () => FirebaseFirestore
+                                                .instance
+                                                .collection('users')
+                                                .doc(doc.id)
+                                                .update({
+                                              'status': 'rejected',
+                                              'updatedAt':
+                                                  FieldValue.serverTimestamp()
+                                            }),
+                                        icon: const Icon(Icons.close)),
+                                  if (pending)
+                                    IconButton(
+                                        tooltip: 'Aprobar',
+                                        color: Colors.green,
+                                        onPressed: () => FirebaseFirestore
+                                                .instance
+                                                .collection('users')
+                                                .doc(doc.id)
+                                                .update({
+                                              'status': 'approved',
+                                              'role': requested,
+                                              'roles': [requested],
+                                              'approvedAt':
+                                                  FieldValue.serverTimestamp(),
+                                              'updatedAt':
+                                                  FieldValue.serverTimestamp()
+                                            }),
+                                        icon: const Icon(Icons.check_circle))
+                                ]),
+                                const SizedBox(height: 8),
+                                Text(pending
+                                    ? 'Solicitud pendiente: ${roleLabel(requested)}'
+                                    : 'Vistas habilitadas'),
+                                Wrap(
+                                    spacing: 6,
+                                    children: availableRoles
+                                        .map((role) => FilterChip(
+                                            label: Text(roleLabel(role)),
+                                            selected: roles.contains(role),
+                                            onSelected: pending
+                                                ? null
+                                                : (selected) {
+                                                    final next = {...roles};
+                                                    if (selected) {
+                                                      next.add(role);
+                                                    } else {
+                                                      next.remove(role);
+                                                    }
+                                                    if (next.isEmpty) {
+                                                      snack(context,
+                                                          'Debe conservar al menos una vista.');
+                                                      return;
+                                                    }
+                                                    FirebaseFirestore.instance
+                                                        .collection('users')
+                                                        .doc(doc.id)
+                                                        .update({
+                                                      'roles': next.toList(),
+                                                      'role': next.first,
+                                                      'updatedAt': FieldValue
+                                                          .serverTimestamp()
+                                                    });
+                                                  }))
+                                        .toList()),
+                              ])));
+                }).toList());
+          },
+        ),
+      );
 }
 
 /*
 class OrderControls extends StatelessWidget { const OrderControls({super.key, required this.id, required this.data, required this.user}); final String id; final Map<String, dynamic> data; final AppUser user; @override Widget build(BuildContext context) { final state = data['kitchenStatus']?.toString() ?? 'pending'; return Wrap(spacing: 8, runSpacing: 6, children: [DropdownButton<String>(value: state, items: const [DropdownMenuItem(value: 'pending', child: Text('Pendiente')), DropdownMenuItem(value: 'preparing', child: Text('En preparación')), DropdownMenuItem(value: 'ready', child: Text('Listo'))], onChanged: (v) { if (v != null) updateState(id, v); }), if (data['status'] == 'open') FilledButton.icon(onPressed: () => paymentDialog(context, id, user), icon: const Icon(Icons.payments), label: const Text('Cobrar'))]); } }
 */
 class OrderControls extends StatelessWidget {
-  const OrderControls({super.key, required this.id, required this.data, required this.user});
-  final String id; final Map<String, dynamic> data; final AppUser user;
-  @override Widget build(BuildContext context) {
+  const OrderControls(
+      {super.key, required this.id, required this.data, required this.user});
+  final String id;
+  final Map<String, dynamic> data;
+  final AppUser user;
+  @override
+  Widget build(BuildContext context) {
     final state = data['kitchenStatus']?.toString() ?? 'pending';
     final manager = user.role == 'manager';
     final marked = data['deleteRequested'] == true;
     return Wrap(spacing: 8, runSpacing: 6, children: [
       if (isActiveOrder(data) || manager)
-      DropdownButton<String>(value: state, items: const [DropdownMenuItem(value: 'pending', child: Text('Pendiente')), DropdownMenuItem(value: 'preparing', child: Text('En preparación')), DropdownMenuItem(value: 'ready', child: Text('Listo'))], onChanged: (v) { if (v != null) updateState(id, v); }),
-      if (isActiveOrder(data)) FilledButton.icon(onPressed: () => paymentDialog(context, id, user), icon: const Icon(Icons.payments), label: const Text('Cobrar')),
-      if (data['status'] == 'closed') OutlinedButton.icon(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ReceiptPdfPage(orderId: id, data: data))), icon: const Icon(Icons.picture_as_pdf_outlined), label: const Text('Enviar comprobante')),
-      if (manager && data['status'] == 'closed') OutlinedButton.icon(onPressed: () => reopenOrder(context, id, data, user), icon: const Icon(Icons.lock_open), label: const Text('Reabrir pedido')),
-      if (marked) Chip(avatar: const Icon(Icons.delete_outline, size: 18), label: Text(manager ? 'Marcado para borrar' : 'Solicitud enviada')),
+        DropdownButton<String>(
+            value: state,
+            items: const [
+              DropdownMenuItem(value: 'pending', child: Text('Pendiente')),
+              DropdownMenuItem(
+                  value: 'preparing', child: Text('En preparación')),
+              DropdownMenuItem(value: 'ready', child: Text('Listo'))
+            ],
+            onChanged: (v) {
+              if (v != null) updateState(id, v);
+            }),
+      if (isActiveOrder(data))
+        FilledButton.icon(
+            onPressed: () => paymentDialog(
+                context, id, user, (data['total'] as num?)?.toDouble() ?? 0),
+            icon: const Icon(Icons.payments),
+            label: const Text('Cobrar')),
+      if (data['status'] == 'closed')
+        OutlinedButton.icon(
+            onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => ReceiptPdfPage(orderId: id, data: data))),
+            icon: const Icon(Icons.picture_as_pdf_outlined),
+            label: const Text('Enviar comprobante')),
+      if (manager && data['status'] == 'closed')
+        OutlinedButton.icon(
+            onPressed: () => reopenOrder(context, id, data, user),
+            icon: const Icon(Icons.lock_open),
+            label: const Text('Reabrir pedido')),
+      if (marked)
+        Chip(
+            avatar: const Icon(Icons.delete_outline, size: 18),
+            label: Text(manager ? 'Marcado para borrar' : 'Solicitud enviada')),
     ]);
   }
 }
-Future<void> reopenOrder(BuildContext context, String id, Map<String, dynamic> data, AppUser user) async {
-  final accepted = await showDialog<bool>(context: context, builder: (dialog) => AlertDialog(title: const Text('¿Reabrir pedido?'), content: const Text('El pedido volverá a estar abierto y el cobro anterior quedará registrado en el historial.'), actions: [TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancelar')), FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Reabrir'))]));
+
+Future<void> reopenOrder(BuildContext context, String id,
+    Map<String, dynamic> data, AppUser user) async {
+  final accepted = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+              title: const Text('¿Reabrir pedido?'),
+              content: const Text(
+                  'El pedido volverá a estar abierto y el cobro anterior quedará registrado en el historial.'),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(dialog, false),
+                    child: const Text('Cancelar')),
+                FilledButton(
+                    onPressed: () => Navigator.pop(dialog, true),
+                    child: const Text('Reabrir'))
+              ]));
   if (accepted != true) return;
   await FirebaseFirestore.instance.collection('orders').doc(id).update({
     'status': 'open',
@@ -2315,14 +3854,43 @@ Future<void> reopenOrder(BuildContext context, String id, Map<String, dynamic> d
   });
   if (context.mounted) snack(context, 'Pedido reabierto correctamente.');
 }
-Future<void> requestOrderDeletion(BuildContext context, String id, AppUser user) async {
-  await FirebaseFirestore.instance.collection('orders').doc(id).update({'deleteRequested': true, 'deleteRequestedBy': user.name, 'deleteRequestedAt': FieldValue.serverTimestamp(), 'updatedAt': FieldValue.serverTimestamp()});
-  if (context.mounted) snack(context, 'Pedido marcado para revisión de Gerencia.');
+
+Future<void> requestOrderDeletion(
+    BuildContext context, String id, AppUser user) async {
+  await FirebaseFirestore.instance.collection('orders').doc(id).update({
+    'deleteRequested': true,
+    'deleteRequestedBy': user.name,
+    'deleteRequestedAt': FieldValue.serverTimestamp(),
+    'updatedAt': FieldValue.serverTimestamp()
+  });
+  if (context.mounted)
+    snack(context, 'Pedido marcado para revisión de Gerencia.');
 }
+
 Future<void> confirmOrderDelete(BuildContext context, String id) async {
-  final accepted = await showDialog<bool>(context: context, builder: (dialog) => AlertDialog(title: const Text('¿Borrar pedido?'), content: const Text('Esta acción elimina el pedido de forma definitiva.'), actions: [TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancelar')), FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Borrar'))]));
-  if (accepted == true) { await FirebaseFirestore.instance.collection('orders').doc(id).delete(); if (context.mounted) { Navigator.pop(context); snack(context, 'Pedido eliminado.'); } }
+  final accepted = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+              title: const Text('¿Borrar pedido?'),
+              content: const Text(
+                  'Esta acción elimina el pedido de forma definitiva.'),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(dialog, false),
+                    child: const Text('Cancelar')),
+                FilledButton(
+                    onPressed: () => Navigator.pop(dialog, true),
+                    child: const Text('Borrar'))
+              ]));
+  if (accepted == true) {
+    await FirebaseFirestore.instance.collection('orders').doc(id).delete();
+    if (context.mounted) {
+      Navigator.pop(context);
+      snack(context, 'Pedido eliminado.');
+    }
+  }
 }
+
 class ReceiptPdfPage extends StatefulWidget {
   const ReceiptPdfPage({super.key, required this.orderId, required this.data});
 
@@ -2356,15 +3924,23 @@ class _ReceiptPdfPageState extends State<ReceiptPdfPage> {
   Future<void> sharePdf() async {
     final bytes = pdfBytes;
     if (bytes == null) {
-      snack(context, pdfError == null ? 'El comprobante se está preparando.' : 'No se pudo preparar el comprobante.');
+      snack(
+          context,
+          pdfError == null
+              ? 'El comprobante se está preparando.'
+              : 'No se pudo preparar el comprobante.');
       return;
     }
     setState(() => busy = true);
     try {
-      final shared = await sharePdfBytes(bytes, customerReceiptFileName(widget.orderId));
-      if (!shared && mounted) snack(context, 'Este navegador no permite adjuntar archivos. Descarga el PDF y compártelo desde Archivos.');
+      final shared =
+          await sharePdfBytes(bytes, customerReceiptFileName(widget.orderId));
+      if (!shared && mounted)
+        snack(context,
+            'Este navegador no permite adjuntar archivos. Descarga el PDF y compártelo desde Archivos.');
     } catch (error) {
-      if (mounted) snack(context, 'No se pudo compartir el comprobante: $error');
+      if (mounted)
+        snack(context, 'No se pudo compartir el comprobante: $error');
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -2373,15 +3949,26 @@ class _ReceiptPdfPageState extends State<ReceiptPdfPage> {
   Future<void> downloadPdf() async {
     final bytes = pdfBytes;
     if (bytes == null) {
-      snack(context, pdfError == null ? 'El comprobante se está preparando.' : 'No se pudo preparar el comprobante.');
+      snack(
+          context,
+          pdfError == null
+              ? 'El comprobante se está preparando.'
+              : 'No se pudo preparar el comprobante.');
       return;
     }
     setState(() => busy = true);
     try {
-      final downloaded = await downloadPdfBytes(bytes, customerReceiptFileName(widget.orderId));
-      if (mounted) snack(context, downloaded ? 'Comprobante listo para descargar.' : 'No se pudo descargar el comprobante en este dispositivo.');
+      final downloaded = await downloadPdfBytes(
+          bytes, customerReceiptFileName(widget.orderId));
+      if (mounted)
+        snack(
+            context,
+            downloaded
+                ? 'Comprobante listo para descargar.'
+                : 'No se pudo descargar el comprobante en este dispositivo.');
     } catch (error) {
-      if (mounted) snack(context, 'No se pudo descargar el comprobante: $error');
+      if (mounted)
+        snack(context, 'No se pudo descargar el comprobante: $error');
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -2390,23 +3977,91 @@ class _ReceiptPdfPageState extends State<ReceiptPdfPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Comprobante para compartir')),
-        body: ListView(padding: const EdgeInsets.all(CesarinSpacing.md), children: [
-          Card(child: Padding(padding: const EdgeInsets.all(CesarinSpacing.lg), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [const CircleAvatar(backgroundColor: CesarinColors.gold, foregroundColor: CesarinColors.espresso, radius: 25, child: Icon(Icons.restaurant_menu, size: 28)), const SizedBox(width: CesarinSpacing.sm), Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Cesarín', style: Theme.of(context).textTheme.headlineSmall), const Text('Tamales y chicharrones')])]),
-            const Divider(height: CesarinSpacing.xl),
-            Text('Detalle de productos', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: CesarinSpacing.xs),
-            ...((widget.data['items'] as List? ?? []).map((raw) { final item = raw is Map ? raw : <String, dynamic>{}; final quantity = (item['quantity'] as num? ?? 0).toInt(); final unitPrice = (item['unitPrice'] as num? ?? 0).toDouble(); return ListTile(contentPadding: EdgeInsets.zero, leading: CircleAvatar(radius: 15, backgroundColor: CesarinColors.peach, child: Text('$quantity')), title: Text(item['name']?.toString() ?? 'Producto'), trailing: Text(receiptMoney(unitPrice * quantity))); })),
-            const Divider(),
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Total', style: Theme.of(context).textTheme.titleLarge), Text(receiptMoney(widget.data['total']), style: Theme.of(context).textTheme.titleLarge?.copyWith(color: CesarinColors.terracotta))]),
-            const SizedBox(height: CesarinSpacing.lg),
-            const Center(child: Text('Muchas gracias por su visita', textAlign: TextAlign.center)),
-          ]))),
-          const SizedBox(height: CesarinSpacing.md),
-          FilledButton.icon(onPressed: busy || pdfBytes == null ? null : sharePdf, icon: const Icon(Icons.share), label: Text(busy ? 'Abriendo opciones...' : pdfBytes == null ? 'Preparando comprobante...' : 'Compartir PDF')),
-          const SizedBox(height: CesarinSpacing.sm),
-          OutlinedButton.icon(onPressed: busy || pdfBytes == null ? null : downloadPdf, icon: const Icon(Icons.download_outlined), label: const Text('Descargar PDF')),
-        ]),
+        body: ListView(
+            padding: const EdgeInsets.all(CesarinSpacing.md),
+            children: [
+              Card(
+                  child: Padding(
+                      padding: const EdgeInsets.all(CesarinSpacing.lg),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(children: [
+                              const CircleAvatar(
+                                  backgroundColor: CesarinColors.gold,
+                                  foregroundColor: CesarinColors.espresso,
+                                  radius: 25,
+                                  child: Icon(Icons.restaurant_menu, size: 28)),
+                              const SizedBox(width: CesarinSpacing.sm),
+                              Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('Cesarín',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .headlineSmall),
+                                    const Text('Tamales y chicharrones')
+                                  ])
+                            ]),
+                            const Divider(height: CesarinSpacing.xl),
+                            Text('Detalle de productos',
+                                style: Theme.of(context).textTheme.titleLarge),
+                            const SizedBox(height: CesarinSpacing.xs),
+                            ...((widget.data['items'] as List? ?? [])
+                                .map((raw) {
+                              final item =
+                                  raw is Map ? raw : <String, dynamic>{};
+                              final quantity =
+                                  (item['quantity'] as num? ?? 0).toInt();
+                              final unitPrice =
+                                  (item['unitPrice'] as num? ?? 0).toDouble();
+                              return ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: CircleAvatar(
+                                      radius: 15,
+                                      backgroundColor: CesarinColors.peach,
+                                      child: Text('$quantity')),
+                                  title: Text(
+                                      item['name']?.toString() ?? 'Producto'),
+                                  trailing:
+                                      Text(receiptMoney(unitPrice * quantity)));
+                            })),
+                            const Divider(),
+                            Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text('Total',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleLarge),
+                                  Text(receiptMoney(widget.data['total']),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleLarge
+                                          ?.copyWith(
+                                              color: CesarinColors.terracotta))
+                                ]),
+                            const SizedBox(height: CesarinSpacing.lg),
+                            const Center(
+                                child: Text('Muchas gracias por su visita',
+                                    textAlign: TextAlign.center)),
+                          ]))),
+              const SizedBox(height: CesarinSpacing.md),
+              FilledButton.icon(
+                  onPressed: busy || pdfBytes == null ? null : sharePdf,
+                  icon: const Icon(Icons.share),
+                  label: Text(busy
+                      ? 'Abriendo opciones...'
+                      : pdfBytes == null
+                          ? 'Preparando comprobante...'
+                          : 'Compartir PDF')),
+              const SizedBox(height: CesarinSpacing.sm),
+              OutlinedButton.icon(
+                  onPressed: busy || pdfBytes == null ? null : downloadPdf,
+                  icon: const Icon(Icons.download_outlined),
+                  label: const Text('Descargar PDF')),
+            ]),
       );
 }
 
@@ -2415,7 +4070,8 @@ String customerReceiptFileName(String orderId) {
   return 'comprobante-cesarin-${orderId.substring(0, length)}.pdf';
 }
 
-String receiptMoney(dynamic value) => soles.format((value as num? ?? 0).toDouble());
+String receiptMoney(dynamic value) =>
+    soles.format((value as num? ?? 0).toDouble());
 
 Future<Uint8List> buildCustomerReceiptPdf(
   String orderId,
@@ -2444,12 +4100,17 @@ Future<Uint8List> buildCustomerReceiptPdf(
                 color: PdfColor.fromInt(0xFFFFE3A5),
                 borderRadius: pw.BorderRadius.circular(12),
               ),
-              child: pw.Text('$quantity', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+              child: pw.Text('$quantity',
+                  style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
             ),
             pw.SizedBox(width: 9),
-            pw.Expanded(child: pw.Text(item['name']?.toString() ?? 'Producto', style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold))),
+            pw.Expanded(
+                child: pw.Text(item['name']?.toString() ?? 'Producto',
+                    style: pw.TextStyle(
+                        fontSize: 12, fontWeight: pw.FontWeight.bold))),
             pw.SizedBox(width: 8),
-            pw.Text(receiptMoney(unitPrice * quantity), style: const pw.TextStyle(fontSize: 12)),
+            pw.Text(receiptMoney(unitPrice * quantity),
+                style: const pw.TextStyle(fontSize: 12)),
           ],
         ),
       ),
@@ -2472,15 +4133,25 @@ Future<Uint8List> buildCustomerReceiptPdf(
                   color: PdfColor.fromInt(0xFFFFB321),
                   borderRadius: pw.BorderRadius.circular(28),
                 ),
-                child: pw.Text('C', style: pw.TextStyle(fontSize: 30, fontWeight: pw.FontWeight.bold, color: PdfColor.fromInt(0xFF32170F))),
+                child: pw.Text('C',
+                    style: pw.TextStyle(
+                        fontSize: 30,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColor.fromInt(0xFF32170F))),
               ),
               pw.SizedBox(width: 12),
               pw.Expanded(
                 child: pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
-                    pw.Text('Cesarín', style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold, color: PdfColor.fromInt(0xFF32170F))),
-                    pw.Text('Tamales y chicharrones', style: pw.TextStyle(fontSize: 10, color: PdfColor.fromInt(0xFFA4472A))),
+                    pw.Text('Cesarín',
+                        style: pw.TextStyle(
+                            fontSize: 24,
+                            fontWeight: pw.FontWeight.bold,
+                            color: PdfColor.fromInt(0xFF32170F))),
+                    pw.Text('Tamales y chicharrones',
+                        style: pw.TextStyle(
+                            fontSize: 10, color: PdfColor.fromInt(0xFFA4472A))),
                   ],
                 ),
               ),
@@ -2489,29 +4160,58 @@ Future<Uint8List> buildCustomerReceiptPdf(
           pw.SizedBox(height: 20),
           pw.Container(
             padding: const pw.EdgeInsets.all(12),
-            decoration: pw.BoxDecoration(color: PdfColor.fromInt(0xFFFFF0E3), borderRadius: pw.BorderRadius.circular(12)),
-            child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-              pw.Text('Comprobante de pedido', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
-              pw.SizedBox(height: 4),
-              pw.Text('Pedido #$receiptNumber${closedAt == null ? '' : ' · ${DateFormat('dd/MM/yyyy · HH:mm', 'es_PE').format(closedAt)}'}', style: const pw.TextStyle(fontSize: 10)),
-            ]),
+            decoration: pw.BoxDecoration(
+                color: PdfColor.fromInt(0xFFFFF0E3),
+                borderRadius: pw.BorderRadius.circular(12)),
+            child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Text('Comprobante de pedido',
+                      style: pw.TextStyle(
+                          fontSize: 14, fontWeight: pw.FontWeight.bold)),
+                  pw.SizedBox(height: 4),
+                  pw.Text(
+                      'Pedido #$receiptNumber${closedAt == null ? '' : ' · ${DateFormat('dd/MM/yyyy · HH:mm', 'es_PE').format(closedAt)}'}',
+                      style: const pw.TextStyle(fontSize: 10)),
+                ]),
           ),
           pw.SizedBox(height: 14),
-          pw.Text('Detalle de productos', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold, color: PdfColor.fromInt(0xFF32170F))),
+          pw.Text('Detalle de productos',
+              style: pw.TextStyle(
+                  fontSize: 14,
+                  fontWeight: pw.FontWeight.bold,
+                  color: PdfColor.fromInt(0xFF32170F))),
           pw.SizedBox(height: 5),
           ...itemWidgets,
           pw.Divider(color: PdfColor.fromInt(0xFFD8BDA5)),
           pw.SizedBox(height: 6),
-          pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
-            pw.Text('TOTAL', style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold, color: PdfColor.fromInt(0xFF32170F))),
-            pw.Text(receiptMoney(data['total']), style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold, color: PdfColor.fromInt(0xFFA4472A))),
-          ]),
+          pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              children: [
+                pw.Text('TOTAL',
+                    style: pw.TextStyle(
+                        fontSize: 16,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColor.fromInt(0xFF32170F))),
+                pw.Text(receiptMoney(data['total']),
+                    style: pw.TextStyle(
+                        fontSize: 18,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColor.fromInt(0xFFA4472A))),
+              ]),
           pw.Spacer(),
           pw.Divider(color: PdfColor.fromInt(0xFFD8BDA5)),
           pw.SizedBox(height: 8),
-          pw.Center(child: pw.Text('Muchas gracias por su visita', style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold, color: PdfColor.fromInt(0xFF32170F)))),
+          pw.Center(
+              child: pw.Text('Muchas gracias por su visita',
+                  style: pw.TextStyle(
+                      fontSize: 13,
+                      fontWeight: pw.FontWeight.bold,
+                      color: PdfColor.fromInt(0xFF32170F)))),
           pw.SizedBox(height: 4),
-          pw.Center(child: pw.Text('Esperamos atenderte nuevamente pronto.', style: const pw.TextStyle(fontSize: 10))),
+          pw.Center(
+              child: pw.Text('Esperamos atenderte nuevamente pronto.',
+                  style: const pw.TextStyle(fontSize: 10))),
         ],
       ),
     ),
@@ -2519,16 +4219,179 @@ Future<Uint8List> buildCustomerReceiptPdf(
   return document.save();
 }
 
-class Metric extends StatelessWidget { const Metric({super.key, required this.label, required this.value}); final String label; final String value; @override Widget build(BuildContext context) => SizedBox(width: 170, child: Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(label), Text(value, style: Theme.of(context).textTheme.titleMedium)])))); }
-class ErrorView extends StatelessWidget { const ErrorView({super.key, required this.error}); final Object? error; @override Widget build(BuildContext context) => Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('No se pudo cargar.\n$error', textAlign: TextAlign.center))); }
-class SalesItem { const SalesItem(this.name, this.quantity); final String name; final int quantity; }
-class SalesAnalysis { const SalesAnalysis(this.topProductLabel, this.topProducts); final String topProductLabel; final List<SalesItem> topProducts; factory SalesAnalysis.fromOrders(List<QueryDocumentSnapshot<Map<String, dynamic>>> orders) { final count = <String, int>{}; for (final doc in orders) { for (final i in (doc.data()['items'] as List? ?? [])) { final n = i['name'].toString(); count[n] = (count[n] ?? 0) + (i['quantity'] as num).toInt(); } } final items = count.entries.map((e) => SalesItem(e.key, e.value)).toList()..sort((a, b) => b.quantity.compareTo(a.quantity)); return SalesAnalysis(items.isEmpty ? 'Aún sin ventas' : '${items.first.name} · ${items.first.quantity}', items.take(5).toList()); } }
+class Metric extends StatelessWidget {
+  const Metric({super.key, required this.label, required this.value});
+  final String label;
+  final String value;
+  @override
+  Widget build(BuildContext context) => SizedBox(
+      width: 170,
+      child: Card(
+          child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label),
+                    Text(value, style: Theme.of(context).textTheme.titleMedium)
+                  ]))));
+}
 
-Future<void> updateState(String id, String value) { final update = <String, dynamic>{'kitchenStatus': value, 'updatedAt': FieldValue.serverTimestamp()}; if (value == 'preparing') update['preparingAt'] = FieldValue.serverTimestamp(); if (value == 'ready') update['readyAt'] = FieldValue.serverTimestamp(); return FirebaseFirestore.instance.collection('orders').doc(id).update(update); }
-Future<void> paymentDialog(BuildContext context, String id, AppUser user) async { String payment = 'Efectivo'; await showDialog(context: context, builder: (dialog) => AlertDialog(title: const Text('Cerrar pedido'), content: DropdownButtonFormField<String>(initialValue: payment, items: const [DropdownMenuItem(value: 'Efectivo', child: Text('Efectivo')), DropdownMenuItem(value: 'Yape/Plin', child: Text('Yape / Plin')), DropdownMenuItem(value: 'Tarjeta', child: Text('Tarjeta'))], onChanged: (v) => payment = v ?? payment), actions: [TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('Cancelar')), FilledButton(onPressed: () async { await FirebaseFirestore.instance.collection('orders').doc(id).update({'status': 'closed', 'paymentMethod': payment, 'chargedBy': user.name, 'chargedByAvatar': user.avatar, 'closedAt': FieldValue.serverTimestamp(), 'updatedAt': FieldValue.serverTimestamp()}); if (dialog.mounted) Navigator.pop(dialog); }, child: const Text('Confirmar cobro'))])); }
-DateTime orderDisplayDate(Map<String, dynamic> data) => scheduledDate(data) ?? orderDate(data);
-bool usesCustomerDetails(Map<String, dynamic> data) => orderLocation(data) == 'Para llevar' || orderLocation(data) == 'Delivery';
-String readOrderText(Map<String, dynamic> data, String key) => data[key]?.toString().trim() ?? '';
+class ErrorView extends StatelessWidget {
+  const ErrorView({super.key, required this.error});
+  final Object? error;
+  @override
+  Widget build(BuildContext context) => Center(
+      child: Padding(
+          padding: const EdgeInsets.all(24),
+          child:
+              Text('No se pudo cargar.\n$error', textAlign: TextAlign.center)));
+}
+
+class SalesItem {
+  const SalesItem(this.name, this.quantity);
+  final String name;
+  final int quantity;
+}
+
+class SalesAnalysis {
+  const SalesAnalysis(this.topProductLabel, this.topProducts);
+  final String topProductLabel;
+  final List<SalesItem> topProducts;
+  factory SalesAnalysis.fromOrders(
+      List<QueryDocumentSnapshot<Map<String, dynamic>>> orders) {
+    final count = <String, int>{};
+    for (final doc in orders) {
+      for (final i in (doc.data()['items'] as List? ?? [])) {
+        final n = i['name'].toString();
+        count[n] = (count[n] ?? 0) + (i['quantity'] as num).toInt();
+      }
+    }
+    final items = count.entries.map((e) => SalesItem(e.key, e.value)).toList()
+      ..sort((a, b) => b.quantity.compareTo(a.quantity));
+    return SalesAnalysis(
+        items.isEmpty
+            ? 'Aún sin ventas'
+            : '${items.first.name} · ${items.first.quantity}',
+        items.take(5).toList());
+  }
+}
+
+Future<void> updateState(String id, String value) {
+  final update = <String, dynamic>{
+    'kitchenStatus': value,
+    'updatedAt': FieldValue.serverTimestamp()
+  };
+  if (value == 'preparing')
+    update['preparingAt'] = FieldValue.serverTimestamp();
+  if (value == 'ready') update['readyAt'] = FieldValue.serverTimestamp();
+  return FirebaseFirestore.instance.collection('orders').doc(id).update(update);
+}
+
+Future<void> paymentDialog(
+    BuildContext context, String id, AppUser user, double total) async {
+  String payment = 'Efectivo';
+  final received = TextEditingController();
+  try {
+    await showDialog(
+        context: context,
+        builder: (dialog) => StatefulBuilder(
+              builder: (context, setDialogState) {
+                final amount = double.tryParse(
+                    received.text.trim().replaceAll(',', '.'));
+                final change = amount == null ? null : amount - total;
+                final validCashAmount = amount == null || amount >= total;
+                return AlertDialog(
+                    title: const Text('Cerrar pedido'),
+                    content: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text('Total: ${soles.format(total)}',
+                              style: Theme.of(context).textTheme.titleMedium)),
+                      const SizedBox(height: 14),
+                      DropdownButtonFormField<String>(
+                          initialValue: payment,
+                          items: const [
+                            DropdownMenuItem(
+                                value: 'Efectivo', child: Text('Efectivo')),
+                            DropdownMenuItem(
+                                value: 'Yape/Plin', child: Text('Yape / Plin')),
+                            DropdownMenuItem(
+                                value: 'Tarjeta', child: Text('Tarjeta'))
+                          ],
+                          onChanged: (value) => setDialogState(
+                              () => payment = value ?? payment)),
+                      if (payment == 'Efectivo') ...[
+                        const SizedBox(height: 14),
+                        TextField(
+                            controller: received,
+                            keyboardType: const TextInputType.numberWithOptions(
+                                decimal: true),
+                            onChanged: (_) => setDialogState(() {}),
+                            decoration: InputDecoration(
+                                labelText: 'Monto recibido (opcional)',
+                                prefixText: 'S/ ',
+                                errorText: validCashAmount
+                                    ? null
+                                    : 'El monto es menor que el total')),
+                        if (change != null && validCashAmount)
+                          Padding(
+                              padding: const EdgeInsets.only(top: 12),
+                              child: Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                      color: CesarinColors.peach,
+                                      borderRadius: BorderRadius.circular(12)),
+                                  child: Text('Vuelto: ${soles.format(change)}',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium
+                                          ?.copyWith(
+                                              fontWeight: FontWeight.w800))))
+                      ]
+                    ]),
+                    actions: [
+                      TextButton(
+                          onPressed: () => Navigator.pop(dialog),
+                          child: const Text('Cancelar')),
+                      FilledButton(
+                          onPressed: !validCashAmount
+                              ? null
+                              : () async {
+                                  final update = <String, dynamic>{
+                                    'status': 'closed',
+                                    'paymentMethod': payment,
+                                    'chargedBy': user.name,
+                                    'chargedByAvatar': user.avatar,
+                                    'closedAt': FieldValue.serverTimestamp(),
+                                    'updatedAt': FieldValue.serverTimestamp()
+                                  };
+                                  if (payment == 'Efectivo' && amount != null) {
+                                    update['amountReceived'] = amount;
+                                    update['changeDue'] = amount - total;
+                                  }
+                                  await FirebaseFirestore.instance
+                                      .collection('orders')
+                                      .doc(id)
+                                      .update(update);
+                                  if (dialog.mounted) Navigator.pop(dialog);
+                                },
+                          child: const Text('Confirmar cobro'))
+                    ]);
+              },
+            ));
+  } finally {
+    received.dispose();
+  }
+}
+
+DateTime orderDisplayDate(Map<String, dynamic> data) =>
+    scheduledDate(data) ?? orderDate(data);
+bool usesCustomerDetails(Map<String, dynamic> data) =>
+    orderLocation(data) == 'Para llevar' || orderLocation(data) == 'Delivery';
+String readOrderText(Map<String, dynamic> data, String key) =>
+    data[key]?.toString().trim() ?? '';
 List<String> orderSummaryLines(Map<String, dynamic> data) {
   final lines = <String>[];
   if (usesCustomerDetails(data)) {
@@ -2543,8 +4406,73 @@ List<String> orderSummaryLines(Map<String, dynamic> data) {
   if (notes.isNotEmpty) lines.add('Notas cocina: $notes');
   return lines;
 }
-bool hasMissingCustomerDetails(Map<String, dynamic> data) => usesCustomerDetails(data) && ['customerName', 'customerAddress', 'customerReference'].any((key) => readOrderText(data, key).isEmpty);
-String safeKey(String value) => value.toLowerCase().replaceAll(RegExp(r'[^a-z0-9áéíóúñü]+'), '_'); String creator(Map<String, dynamic> d) => '${d['createdByAvatar'] ?? ''} ${auditFirstName(d['createdBy'] ?? d['waiterName'])}'; String collector(Map<String, dynamic> d) => '${d['chargedByAvatar'] ?? ''} ${auditFirstName(d['chargedBy'])}'; String orderLocation(Map<String, dynamic> d) => (d['tableLabel'] ?? (d['tableNumber'] == null ? 'Sin ubicación' : 'Mesa ${d['tableNumber']}')).toString(); String formatTimestamp(dynamic v) => v is Timestamp ? dateTimeFormat.format(v.toDate()) : 'registrando...'; DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day); DateTime orderDate(Map<String, dynamic> d) => (d['createdAt'] as Timestamp?)?.toDate() ?? DateTime.fromMillisecondsSinceEpoch(0); bool sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day; int compareNewest(QueryDocumentSnapshot<Map<String, dynamic>> a, QueryDocumentSnapshot<Map<String, dynamic>> b) => orderDate(b.data()).compareTo(orderDate(a.data())); void snack(BuildContext c, String t) => ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(t)));
-String normalized(String text) { var x = text.toLowerCase().replaceAll('á', 'a').replaceAll('é', 'e').replaceAll('í', 'i').replaceAll('ó', 'o').replaceAll('ú', 'u').replaceAll('ñ', 'n'); return x.replaceAll(RegExp(r'[^a-z0-9 ]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim(); }
-String stem(String word) { if (word.endsWith('es') && word.length > 4) return word.substring(0, word.length - 2); if (word.endsWith('s') && word.length > 3) return word.substring(0, word.length - 1); return word; }
-int relevance(String name, String query) { if (query.isEmpty) return 0; final target = normalized(name); var score = 0; for (final token in query.split(' ')) { if (token.isEmpty) continue; final s = stem(token); for (final word in target.split(' ')) { final w = stem(word); if (w == s) score += 100; else if (w.startsWith(s) || s.startsWith(w)) score += 60; else if (w.contains(s) || s.contains(w)) score += 35; } } return score; }
+
+bool hasMissingCustomerDetails(Map<String, dynamic> data) =>
+    usesCustomerDetails(data) &&
+    ['customerName', 'customerAddress', 'customerReference']
+        .any((key) => readOrderText(data, key).isEmpty);
+String safeKey(String value) =>
+    value.toLowerCase().replaceAll(RegExp(r'[^a-z0-9áéíóúñü]+'), '_');
+String creator(Map<String, dynamic> d) =>
+    '${d['createdByAvatar'] ?? ''} ${auditFirstName(d['createdBy'] ?? d['waiterName'])}';
+String collector(Map<String, dynamic> d) =>
+    '${d['chargedByAvatar'] ?? ''} ${auditFirstName(d['chargedBy'])}';
+String orderLocation(Map<String, dynamic> d) => (d['tableLabel'] ??
+        (d['tableNumber'] == null
+            ? 'Sin ubicación'
+            : 'Mesa ${d['tableNumber']}'))
+    .toString();
+String formatTimestamp(dynamic v) =>
+    v is Timestamp ? dateTimeFormat.format(v.toDate()) : 'registrando...';
+DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
+DateTime orderDate(Map<String, dynamic> d) =>
+    (d['createdAt'] as Timestamp?)?.toDate() ??
+    DateTime.fromMillisecondsSinceEpoch(0);
+bool sameDay(DateTime a, DateTime b) =>
+    a.year == b.year && a.month == b.month && a.day == b.day;
+int compareNewest(QueryDocumentSnapshot<Map<String, dynamic>> a,
+        QueryDocumentSnapshot<Map<String, dynamic>> b) =>
+    orderDate(b.data()).compareTo(orderDate(a.data()));
+void snack(BuildContext c, String t) =>
+    ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(t)));
+String normalized(String text) {
+  var x = text
+      .toLowerCase()
+      .replaceAll('á', 'a')
+      .replaceAll('é', 'e')
+      .replaceAll('í', 'i')
+      .replaceAll('ó', 'o')
+      .replaceAll('ú', 'u')
+      .replaceAll('ñ', 'n');
+  return x
+      .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+}
+
+String stem(String word) {
+  if (word.endsWith('es') && word.length > 4)
+    return word.substring(0, word.length - 2);
+  if (word.endsWith('s') && word.length > 3)
+    return word.substring(0, word.length - 1);
+  return word;
+}
+
+int relevance(String name, String query) {
+  if (query.isEmpty) return 0;
+  final target = normalized(name);
+  var score = 0;
+  for (final token in query.split(' ')) {
+    if (token.isEmpty) continue;
+    final s = stem(token);
+    for (final word in target.split(' ')) {
+      final w = stem(word);
+      if (w == s)
+        score += 100;
+      else if (w.startsWith(s) || s.startsWith(w))
+        score += 60;
+      else if (w.contains(s) || s.contains(w)) score += 35;
+    }
+  }
+  return score;
+}

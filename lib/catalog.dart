@@ -12,8 +12,8 @@ class Product {
 }
 
 const catalog = <Product>[
-  Product(name: 'Tamal de chancho', price: 5, category: 'Tamales'),
-  Product(name: 'Tamal de pollo', price: 5, category: 'Tamales'),
+  Product(name: 'Tamal de chancho', price: 6, category: 'Tamales'),
+  Product(name: 'Tamal de pollo', price: 6, category: 'Tamales'),
   Product(name: 'Tamal XL', price: 8, category: 'Tamales'),
   Product(
       name: '1 kg de chicharrón',
@@ -61,12 +61,12 @@ const catalog = <Product>[
       price: 5,
       category: 'Panes',
       description: 'Relleno, pan y sarsa'),
-  Product(name: 'Café', price: 2.50, category: 'Extras'),
+  Product(name: 'Café', price: 2.50, category: 'Bebidas'),
   Product(name: 'Pan (2 unidades)', price: 1, category: 'Extras'),
   Product(name: 'Porción de camote', price: 5, category: 'Extras'),
-  Product(name: 'Café con leche', price: 4, category: 'Extras'),
-  Product(name: 'Infusión', price: 2.50, category: 'Extras'),
-  Product(name: 'Jugo natural', price: 6, category: 'Extras'),
+  Product(name: 'Café con leche', price: 4, category: 'Bebidas'),
+  Product(name: 'Infusión', price: 2.50, category: 'Bebidas'),
+  Product(name: 'Jugo natural', price: 6, category: 'Bebidas'),
   Product(
       name: 'Porción de chicharrón',
       price: 20,
