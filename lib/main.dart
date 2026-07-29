@@ -27,7 +27,7 @@ final dateTimeFormat = DateFormat('dd/MM · HH:mm', 'es_PE');
 final appTextScale = ValueNotifier<double>(1.15);
 final profilePhotoRefresh =
     ValueNotifier<int>(DateTime.now().millisecondsSinceEpoch);
-const appVersion = 'v0.9.3 · 28 jul 2026';
+const appVersion = 'v0.9.4 · 28 jul 2026';
 const avatarOptions = ['🧔', '👨', '👨‍🍳', '👨‍💼', '👨‍🎓', '👩', '👩‍🍳'];
 
 Future<void> main() async {
@@ -2398,17 +2398,6 @@ class _OrderEditorState2 extends State<OrderEditor> {
     return result;
   }
 
-  IconData categoryIcon(String category) {
-    final value = normalized(category);
-    if (value.contains('tamal')) return Icons.breakfast_dining;
-    if (value.contains('chich')) return Icons.outdoor_grill;
-    if (value.contains('combo')) return Icons.restaurant_menu;
-    if (value.contains('pan')) return Icons.bakery_dining;
-    if (value.contains('bebida')) return Icons.coffee;
-    if (value.contains('extra')) return Icons.auto_awesome;
-    return Icons.auto_awesome;
-  }
-
   String categoryEmoji(String category) {
     final value = normalized(category);
     if (value.contains('bebida')) return String.fromCharCode(0x2615);
@@ -2846,8 +2835,8 @@ class _OrderEditorState2 extends State<OrderEditor> {
                         child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(categoryIcon(category),
-                                  size: 52, color: CesarinColors.espresso),
+                              Text(categoryEmoji(category),
+                                  style: const TextStyle(fontSize: 48)),
                               const SizedBox(height: 6),
                               Text(category,
                                   textAlign: TextAlign.center,
