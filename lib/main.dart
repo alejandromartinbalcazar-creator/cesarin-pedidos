@@ -27,7 +27,7 @@ final dateTimeFormat = DateFormat('dd/MM · HH:mm', 'es_PE');
 final appTextScale = ValueNotifier<double>(1.15);
 final profilePhotoRefresh =
     ValueNotifier<int>(DateTime.now().millisecondsSinceEpoch);
-const appVersion = 'v0.9.5 · 28 jul 2026';
+const appVersion = 'v0.9.6 · 28 jul 2026';
 const avatarOptions = ['🧔', '👨', '👨‍🍳', '👨‍💼', '👨‍🎓', '👩', '👩‍🍳'];
 
 Future<void> main() async {
@@ -2412,8 +2412,7 @@ class _OrderEditorState2 extends State<OrderEditor> {
 
   Widget categoryVisual(String category) {
     if (normalized(category).contains('tamal')) {
-      return const Icon(Icons.breakfast_dining,
-          size: 52, color: Color(0xFF2E7D4F));
+      return const Text('🫔', style: TextStyle(fontSize: 48));
     }
     return Text(categoryEmoji(category), style: const TextStyle(fontSize: 48));
   }
@@ -3178,6 +3177,10 @@ class OrderDetail extends StatelessWidget {
         const SizedBox(height: 12),
         Text('Total: ${soles.format((data['total'] as num).toDouble())}',
             style: Theme.of(context).textTheme.titleLarge),
+        if (data['status'] == 'closed') ...[
+          const SizedBox(height: 12),
+          PaymentTracking(data: data),
+        ],
         const SizedBox(height: 12),
         OrderControls(id: doc.id, data: data, user: user),
       ]),
@@ -3265,15 +3268,58 @@ class AuditLine extends StatelessWidget {
             if (data['chargedBy'] != null)
               Text(
                   'Cobró: ${collector(data)} · ${formatTimestamp(data['closedAt'])}'),
+            if (data['amountReceived'] is num)
+              Text(
+                  'Recibió: ${soles.format((data['amountReceived'] as num).toDouble())} · Vuelto: ${soles.format(((data['changeDue'] as num?) ?? 0).toDouble())}'),
             if (data['reopenedBy'] != null)
               Text(
                   'Reabrió: ${firstName(data['reopenedBy'])} · ${formatTimestamp(data['reopenedAt'])}'),
             if (data['previousChargedBy'] != null)
               Text(
                   'Cobro anterior: ${firstName(data['previousChargedBy'])} · ${formatTimestamp(data['previousClosedAt'])}'),
+            if (data['previousAmountReceived'] is num)
+              Text(
+                  'Cobro anterior — recibió: ${soles.format((data['previousAmountReceived'] as num).toDouble())} · vuelto: ${soles.format(((data['previousChangeDue'] as num?) ?? 0).toDouble())}'),
             if (data['readyAt'] != null)
               Text('Pedido listo: ${formatTimestamp(data['readyAt'])}')
           ])));
+}
+
+class PaymentTracking extends StatelessWidget {
+  const PaymentTracking({super.key, required this.data});
+
+  final Map<String, dynamic> data;
+
+  @override
+  Widget build(BuildContext context) {
+    final received = data['amountReceived'];
+    final change = data['changeDue'];
+    final hasCashTracking = received is num;
+    return Card(
+      color: CesarinColors.peach,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Icon(Icons.receipt_long_outlined),
+            const SizedBox(width: 8),
+            Text('Registro de cobro',
+                style: Theme.of(context)
+                    .textTheme
+                    .titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w800)),
+          ]),
+          const SizedBox(height: 8),
+          Text('Método: ${data['paymentMethod']?.toString() ?? 'Sin registrar'}'),
+          if (hasCashTracking) ...[
+            Text('Recibido: ${soles.format(received.toDouble())}'),
+            Text('Vuelto entregado: ${soles.format((change is num ? change : 0).toDouble())}'),
+          ] else
+            const Text('No se registró monto recibido para este cobro.'),
+        ]),
+      ),
+    );
+  }
 }
 
 class ManagerHome extends StatefulWidget {
@@ -3879,10 +3925,14 @@ Future<void> reopenOrder(BuildContext context, String id,
     'previousPaymentMethod': data['paymentMethod'],
     'previousChargedBy': data['chargedBy'],
     'previousClosedAt': data['closedAt'],
+    'previousAmountReceived': data['amountReceived'],
+    'previousChangeDue': data['changeDue'],
     'paymentMethod': FieldValue.delete(),
     'chargedBy': FieldValue.delete(),
     'chargedByAvatar': FieldValue.delete(),
     'closedAt': FieldValue.delete(),
+    'amountReceived': FieldValue.delete(),
+    'changeDue': FieldValue.delete(),
     'reopenedBy': user.name,
     'reopenedAt': FieldValue.serverTimestamp(),
     'updatedAt': FieldValue.serverTimestamp(),
