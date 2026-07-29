@@ -27,7 +27,7 @@ final dateTimeFormat = DateFormat('dd/MM · HH:mm', 'es_PE');
 final appTextScale = ValueNotifier<double>(1.15);
 final profilePhotoRefresh =
     ValueNotifier<int>(DateTime.now().millisecondsSinceEpoch);
-const appVersion = 'v0.9.4 · 28 jul 2026';
+const appVersion = 'v0.9.5 · 28 jul 2026';
 const avatarOptions = ['🧔', '👨', '👨‍🍳', '👨‍💼', '👨‍🎓', '👩', '👩‍🍳'];
 
 Future<void> main() async {
@@ -2410,6 +2410,14 @@ class _OrderEditorState2 extends State<OrderEditor> {
     return '✨';
   }
 
+  Widget categoryVisual(String category) {
+    if (normalized(category).contains('tamal')) {
+      return const Icon(Icons.breakfast_dining,
+          size: 52, color: Color(0xFF2E7D4F));
+    }
+    return Text(categoryEmoji(category), style: const TextStyle(fontSize: 48));
+  }
+
   Color categoryColor(int index) => const [
         Color(0xFFFFE2B8),
         Color(0xFFFFD9D2),
@@ -2835,8 +2843,7 @@ class _OrderEditorState2 extends State<OrderEditor> {
                         child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Text(categoryEmoji(category),
-                                  style: const TextStyle(fontSize: 48)),
+                              categoryVisual(category),
                               const SizedBox(height: 6),
                               Text(category,
                                   textAlign: TextAlign.center,
@@ -3524,17 +3531,40 @@ class DeletionRequestsSection extends StatelessWidget {
   }
 }
 
-class SalesHeatMap extends StatelessWidget {
+class SalesHeatMap extends StatefulWidget {
   const SalesHeatMap({super.key, required this.orders});
   final List<QueryDocumentSnapshot<Map<String, dynamic>>> orders;
+
+  @override
+  State<SalesHeatMap> createState() => _SalesHeatMapState();
+}
+
+class _SalesHeatMapState extends State<SalesHeatMap> {
+  late int selectedYear;
+
+  @override
+  void initState() {
+    super.initState();
+    selectedYear = DateTime.now().year;
+  }
+
+  List<int> get availableYears {
+    final years = <int>{DateTime.now().year};
+    for (final doc in widget.orders) {
+      final data = doc.data();
+      if (data['status'] == 'closed') years.add(orderDate(data).year);
+    }
+    final result = years.toList()..sort((a, b) => b.compareTo(a));
+    return result;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final year = DateTime.now().year;
     final dailySales = <String, double>{};
-    for (final doc in orders) {
+    for (final doc in widget.orders) {
       final data = doc.data();
       final date = orderDate(data);
-      if (data['status'] == 'closed' && date.year == year) {
+      if (data['status'] == 'closed' && date.year == selectedYear) {
         final key = DateFormat('yyyy-MM-dd').format(date);
         dailySales[key] =
             (dailySales[key] ?? 0) + (data['total'] as num? ?? 0).toDouble();
@@ -3544,11 +3574,24 @@ class SalesHeatMap extends StatelessWidget {
         .fold<double>(0, (value, sale) => sale > value ? sale : value);
     return Card(
         child: ExpansionTile(
-            title: Text('Mapa de calor de ventas $year'),
-            subtitle: const Text('Rojo más intenso = mayor venta cerrada'),
+            title: Row(children: [
+              const Expanded(child: Text('Mapa de calor de ventas')),
+              DropdownButtonHideUnderline(
+                  child: DropdownButton<int>(
+                value: selectedYear,
+                items: availableYears
+                    .map((year) => DropdownMenuItem(
+                        value: year, child: Text('$year')))
+                    .toList(),
+                onChanged: (year) {
+                  if (year != null) setState(() => selectedYear = year);
+                },
+              ))
+            ]),
+            subtitle: const Text('Blanco = sin ventas · rojo = mayor venta'),
             children: [
           for (var month = 1; month <= 12; month++)
-            _month(context, year, month, dailySales, maximum)
+            _month(context, selectedYear, month, dailySales, maximum)
         ]));
   }
 
@@ -3569,8 +3612,11 @@ class SalesHeatMap extends StatelessWidget {
           child: Container(
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                  color: Color.lerp(const Color(0xffffeeee),
-                      const Color(0xffe57373), intensity),
+                  color: sale <= 0
+                      ? Colors.white
+                      : Color.lerp(const Color(0xffffeeee),
+                          const Color(0xffe57373), intensity),
+                  border: Border.all(color: CesarinColors.outline),
                   borderRadius: BorderRadius.circular(4)),
               child: Text('$day', style: const TextStyle(fontSize: 10)))));
     }
