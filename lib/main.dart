@@ -2246,7 +2246,18 @@ class _OrderEditorState extends State<OrderEditor>
     super.dispose();
   }
 
-  List<Product> get products => [...catalog, ...customProducts];
+  /// Los precios de tamales cambian solamente por modalidad de atención.
+  /// El precio se guarda dentro de cada ítem al crear la orden, por lo que
+  /// pedidos ya guardados conservan su historial y su total original.
+  List<Product> get products => [
+        for (final product in catalog)
+          Product(
+              name: product.name,
+              price: priceForOrderLocation(product, table.text.trim()),
+              category: product.category,
+              description: product.description),
+        ...customProducts,
+      ];
   double get total => products.fold(
       0, (value, p) => value + p.price * (quantities[p.name] ?? 0));
   Future<void> loadSharedProducts() async {
@@ -2514,7 +2525,17 @@ class _OrderEditorState2 extends State<OrderEditor> {
     super.dispose();
   }
 
-  List<Product> get products => [...catalog, ...customProducts];
+  /// Aplica la tarifa correcta de los tamales según la modalidad elegida antes
+  /// de mostrar los productos y antes de guardar el pedido.
+  List<Product> get products => [
+        for (final product in catalog)
+          Product(
+              name: product.name,
+              price: priceForOrderLocation(product, table.text),
+              category: product.category,
+              description: product.description),
+        ...customProducts,
+      ];
   double get total => products.fold(
       0,
       (value, product) =>

@@ -11,10 +11,31 @@ class Product {
   final String? description;
 }
 
+/// Calcula el precio que se muestra y guarda en una nueva orden según la
+/// modalidad de atención. Los demás productos mantienen su precio de lista.
+double priceForOrderLocation(Product product, String location) {
+  final normalizedLocation =
+      location.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+  final takeaway = normalizedLocation.contains('para llevar') ||
+      normalizedLocation.contains('delivery');
+  if (takeaway) {
+    switch (product.name) {
+      case 'Tamal de chancho':
+      case 'Tamal de pollo':
+        return 5;
+      case 'Tamal XL':
+        return 8;
+    }
+  }
+  return product.price;
+}
+
 const catalog = <Product>[
   Product(name: 'Tamal de chancho', price: 6, category: 'Tamales'),
   Product(name: 'Tamal de pollo', price: 6, category: 'Tamales'),
-  Product(name: 'Tamal XL', price: 8, category: 'Tamales'),
+  // Precio de mesa. Para llevar y Delivery usan una tarifa especial en
+  // OrderEditor: S/ 5 para tamales regulares y S/ 8 para Tamal XL.
+  Product(name: 'Tamal XL', price: 9, category: 'Tamales'),
   Product(
       name: '1 kg de chicharrón',
       price: 100,
@@ -64,6 +85,10 @@ const catalog = <Product>[
   Product(name: 'Café', price: 2.50, category: 'Bebidas'),
   Product(name: 'Pan (2 unidades)', price: 1, category: 'Extras'),
   Product(name: 'Porción de camote', price: 5, category: 'Extras'),
+  Product(
+      name: 'Sarsa (Cebolla) taper chico', price: 2, category: 'Extras'),
+  Product(
+      name: 'Sarsa (Cebolla) taper mediano', price: 3, category: 'Extras'),
   Product(name: 'Café con leche', price: 4, category: 'Bebidas'),
   Product(name: 'Infusión', price: 2.50, category: 'Bebidas'),
   Product(name: 'Jugo natural', price: 6, category: 'Bebidas'),

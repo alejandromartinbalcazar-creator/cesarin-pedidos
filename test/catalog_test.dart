@@ -7,6 +7,35 @@ void main() {
     expect(catalog.singleWhere((product) => product.name == 'Tamal de pollo').price, 6);
   });
 
+  test('el Tamal XL de mesa cuesta nueve soles', () {
+    final tamalXl = catalog.singleWhere((product) => product.name == 'Tamal XL');
+    expect(tamalXl.price, 9);
+    expect(priceForOrderLocation(tamalXl, 'Mesa 4'), 9);
+  });
+
+  test('Para llevar y Delivery aplican tarifa especial a tamales', () {
+    final chancho =
+        catalog.singleWhere((product) => product.name == 'Tamal de chancho');
+    final pollo =
+        catalog.singleWhere((product) => product.name == 'Tamal de pollo');
+    final tamalXl = catalog.singleWhere((product) => product.name == 'Tamal XL');
+
+    for (final location in ['Para llevar', 'Delivery']) {
+      expect(priceForOrderLocation(chancho, location), 5);
+      expect(priceForOrderLocation(pollo, location), 5);
+      expect(priceForOrderLocation(tamalXl, location), 8);
+    }
+  });
+
+  test('la tarifa especial tolera detalles añadidos a la modalidad', () {
+    final chancho =
+        catalog.singleWhere((product) => product.name == 'Tamal de chancho');
+    final tamalXl = catalog.singleWhere((product) => product.name == 'Tamal XL');
+
+    expect(priceForOrderLocation(chancho, ' Para llevar · Ana '), 5);
+    expect(priceForOrderLocation(tamalXl, 'Delivery - Calle 123'), 8);
+  });
+
   test('el catálogo inicial tiene productos y precios positivos', () {
     expect(catalog, isNotEmpty);
     expect(catalog.every((product) => product.price > 0), isTrue);
@@ -30,5 +59,18 @@ void main() {
     );
     expect(portion.price, 20);
     expect(portion.category, 'Chicharrón');
+  });
+
+  test('incluye sarsas en la categoría Extras', () {
+    final chico = catalog.singleWhere(
+      (product) => product.name == 'Sarsa (Cebolla) taper chico',
+    );
+    final mediano = catalog.singleWhere(
+      (product) => product.name == 'Sarsa (Cebolla) taper mediano',
+    );
+    expect(chico.price, 2);
+    expect(mediano.price, 3);
+    expect(chico.category, 'Extras');
+    expect(mediano.category, 'Extras');
   });
 }
