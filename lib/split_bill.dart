@@ -37,13 +37,15 @@ class SplitBill {
     this.total,
     this.signature,
     this.groups,
-    this.revision,
-  );
+    this.revision, [
+    this.action = const {},
+  ]);
   final List<SplitUnit> units;
   final int total;
   final String signature;
   final List<SplitGroup> groups;
   final int revision;
+  final Map<String, dynamic> action;
 
   static int cents(dynamic value) {
     if (value is! num || !value.isFinite || value < 0) {
@@ -93,10 +95,10 @@ class SplitBill {
       ], 0);
     }
     if (saved is! Map ||
-        saved['version'] != 1 ||
+        saved['version'] != 2 ||
         saved['signature'] != signature ||
         saved['revision'] is! int ||
-        saved['groups'] is! List) {
+        saved['groups'] is! Map || saved['action'] is! Map || saved['assignments'] is! Map) {
       throw const FormatException(
         'El pedido cambió o el cobro dividido es inválido.',
       );
@@ -105,10 +107,15 @@ class SplitBill {
     final ids = <int>{};
     final assigned = <String>{};
     final known = units.map((u) => u.id).toSet();
-    for (final row in saved['groups'] as List) {
+    final groupMap = saved['groups'] as Map;
+    if (groupMap.length < 2 || groupMap.length > 20) {
+      throw const FormatException('Cantidad de grupos inválida.');
+    }
+    for (var i = 1; i <= groupMap.length; i++) {
+      final row = groupMap['$i'];
       if (row is! Map ||
           row['id'] is! int ||
-          row['id'] <= 0 ||
+          row['id'] != i ||
           !ids.add(row['id'] as int) ||
           row['units'] is! List ||
           row['paid'] is! bool) {
@@ -120,6 +127,10 @@ class SplitBill {
           throw const FormatException('Producto duplicado o inválido.');
         }
         members.add(id);
+      }
+      final amount = units.where((u) => members.contains(u.id)).fold<int>(0, (s, u) => s + u.cents);
+      if (row['cents'] != amount) {
+        throw const FormatException('Importe de grupo inconsistente.');
       }
       if (row['paid'] == true && members.isEmpty)
         throw const FormatException('Grupo pagado vacío.');
@@ -134,13 +145,21 @@ class SplitBill {
       );
     }
     if (groups.isEmpty) throw const FormatException('No hay grupos.');
-    return SplitBill._(
-      units,
-      total,
-      signature,
-      groups,
-      saved['revision'] as int,
+    final restored = SplitBill._(
+      units, total, signature, groups, saved['revision'] as int,
+      Map<String, dynamic>.from(saved['action'] as Map),
     );
+    final expected = restored.assignments;
+    final recorded = saved['assignments'] as Map;
+    if (recorded.length != expected.length ||
+        expected.entries.any((e) => recorded[e.key] != e.value) ||
+        restored.paidCents != saved['paidCents'] ||
+        restored.pendingCents != saved['pendingCents'] ||
+        restored.hasPaid != saved['hasPaid'] ||
+        restored.canClose != saved['completed']) {
+      throw const FormatException('El registro de grupos no cuadra.');
+    }
+    return restored;
   }
 
   int groupOf(String id) =>
@@ -158,13 +177,18 @@ class SplitBill {
       groups.where((g) => g.units.isNotEmpty).every((g) => g.paid) &&
       paidCents == total;
 
-  SplitBill _next(List<SplitGroup> next) =>
-      SplitBill._(units, total, signature, next, revision + 1);
+  Map<String, int> get assignments => {
+    for (final group in groups)
+      for (final unit in group.units) unit: group.id,
+  };
+
+  SplitBill _next(List<SplitGroup> next, Map<String, dynamic> action) =>
+      SplitBill._(units, total, signature, next, revision + 1, action);
   SplitBill addGroup() {
     if (groups.length >= 20)
       throw const FormatException('Máximo de 20 grupos.');
     final id = groups.fold<int>(0, (max, g) => g.id > max ? g.id : max) + 1;
-    return _next([...groups, SplitGroup(id, const [])]);
+    return _next([...groups, SplitGroup(id, const [])], {'type': 'add', 'group': id});
   }
 
   SplitBill move(String id, int target) {
@@ -184,6 +208,7 @@ class SplitBill {
           return SplitGroup(g.id, g.units.where((u) => u != id).toList());
         return g;
       }).toList(),
+      {'type': 'move', 'id': id, 'line': int.parse(id.split(':')[0]), 'unit': int.parse(id.split(':')[1]), 'from': origin, 'to': target},
     );
   }
 
@@ -205,14 +230,17 @@ class SplitBill {
                   ),
           )
           .toList(),
+      {'type': 'pay', 'group': id},
     );
   }
 
   Map<String, dynamic> toMap() => {
-    'version': 1,
+    'version': 2,
     'signature': signature,
     'revision': revision,
-    'groups': groups.map((g) => g.toMap()).toList(),
+    'groups': {for (final g in groups) '${g.id}': {...g.toMap(), 'cents': groupTotal(g.id)}},
+    'assignments': assignments,
+    'action': action,
     'paidCents': paidCents,
     'pendingCents': pendingCents,
       'hasPaid': hasPaid,

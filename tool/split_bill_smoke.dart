@@ -34,6 +34,6 @@ void main() {
   expect(bill.canClose && bill.paidCents == 2850, 'cierre solo al cuadrar y cobrar');
   rejects(() => SplitBill.fromOrder({...order, 'total': 29}), 'rechazar total con recargo no asignado');
   rejects(() => SplitBill.fromOrder({...order, 'items': [{'name':'Otro','quantity':1,'unitPrice':28.50}], 'splitPayment': bill.toMap()}), 'rechazar pedido modificado');
-  final bad = bill.toMap(); (bad['groups'] as List)[1]['units'] = ['0:0'];
+  final bad = bill.toMap(); (bad['groups'] as Map)['2']['units'] = ['0:0'];
   rejects(() => SplitBill.fromOrder({...order, 'splitPayment': bad}), 'rechazar asignacion duplicada');
 }

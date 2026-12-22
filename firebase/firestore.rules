@@ -3,7 +3,8 @@ rules_version = '2';
 // has approval and roles; customProducts, staffNames, appConfig and unmetDemand
 // retain their existing access rules. Optional orders.splitPayment holds a
 // versioned assignment snapshot, revision, groups, amounts in integer cents
-// and completion flags. This is a prototype guard, not a server reconciliation.
+// and completion flags. Each split mutation is validated against the previous
+// state and the original immutable order items. Other collections are unchanged.
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() {
@@ -34,15 +35,102 @@ service cloud.firestore {
         (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == 'waiter' ||
           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('roles', []).hasAny(['waiter'])));
     }
+    // Version 2 is an inductive ledger: only one add, move or pay may change
+    // the previous valid state. Each move is priced from the immutable order.
+    function amountCents(n) {
+      return int(n * 100 + 0.000001);
+    }
+    function emptyGroup(id) {
+      return {'id': id, 'units': [], 'paid': false, 'cents': 0};
+    }
+    function initialSplit(total, signature) {
+      return {'version': 2, 'signature': signature, 'revision': 0,
+        'groups': {'1': emptyGroup(1), '2': emptyGroup(2)},
+        'assignments': {}, 'action': {}, 'paidCents': 0,
+        'pendingCents': amountCents(total), 'hasPaid': false, 'completed': false};
+    }
     function validSplit(s, total) {
-      return s is map && s.keys().hasAll(['version', 'signature', 'revision', 'groups', 'paidCents', 'pendingCents', 'hasPaid', 'completed']) &&
-        s.keys().hasOnly(['version', 'signature', 'revision', 'groups', 'paidCents', 'pendingCents', 'hasPaid', 'completed']) &&
-        s.version == 1 && s.signature is string && s.signature.size() <= 100000 &&
-        s.revision is int && s.revision >= 0 && s.groups is list && s.groups.size() > 0 && s.groups.size() <= 20 &&
-        total is number && total > 0 && s.paidCents is int && s.pendingCents is int &&
-        s.paidCents >= 0 && s.pendingCents >= 0 && s.paidCents + s.pendingCents <= total * 100 + 0.001 &&
+      return s is map && s.keys().hasOnly(['version', 'signature', 'revision', 'groups', 'assignments', 'action', 'paidCents', 'pendingCents', 'hasPaid', 'completed']) &&
+        s.version == 2 && s.signature is string && s.signature.size() <= 100000 &&
+        s.revision is int && s.revision >= 1 && s.groups is map &&
+        s.groups.size() >= 2 && s.groups.size() <= 20 &&
+        s.assignments is map && s.assignments.size() <= 10000 && s.action is map &&
+        total is number && total > 0 && amountCents(total) >= total * 100 - 0.001 &&
+        amountCents(total) <= total * 100 + 0.001 &&
+        s.paidCents is int && s.pendingCents is int &&
+        s.paidCents >= 0 && s.pendingCents >= 0 && s.paidCents + s.pendingCents <= amountCents(total) &&
         s.hasPaid is bool && s.completed is bool && (s.hasPaid || s.paidCents == 0) &&
-        (!s.completed || (s.pendingCents == 0 && s.hasPaid && s.paidCents >= total * 100 - 0.001));
+        (!s.completed || (s.pendingCents == 0 && s.hasPaid && s.paidCents == amountCents(total)));
+    }
+    function sameAmounts(before, after) {
+      return before.paidCents == after.paidCents && before.pendingCents == after.pendingCents &&
+        before.hasPaid == after.hasPaid;
+    }
+    function validAdd(b, s, a) {
+      let key = string(b.groups.size() + 1);
+      return a.keys().hasOnly(['type','group']) && a.group == b.groups.size() + 1 &&
+        b.groups.size() < 20 && s.groups.size() == b.groups.size() + 1 &&
+        s.groups.diff(b.groups).affectedKeys().hasOnly([key]) &&
+        s.groups[key] == emptyGroup(a.group) && s.assignments == b.assignments &&
+        sameAmounts(b, s);
+    }
+    function validUnit(items, a) {
+      return a.line is int && a.line >= 0 && a.line < items.size() &&
+        a.unit is int && a.unit >= 0 && items[a.line].quantity is number &&
+        a.unit < items[a.line].quantity && items[a.line].quantity % 1 == 0 &&
+        a.id == string(a.line) + ':' + string(a.unit) &&
+        items[a.line].unitPrice is number && items[a.line].unitPrice >= 0 &&
+        amountCents(items[a.line].unitPrice) >= items[a.line].unitPrice * 100 - 0.001 &&
+        amountCents(items[a.line].unitPrice) <= items[a.line].unitPrice * 100 + 0.001;
+    }
+    function validMoveGroup(b, s, key, id, cost, adding) {
+      let old = b.groups[key];
+      let next = s.groups[key];
+      return old.paid == false &&
+        (adding ? !(id in old.units) : id in old.units) &&
+        next == {'id': old.id, 'paid': false,
+          'units': adding ? old.units.concat([id]) : old.units.removeAll([id]),
+          'cents': adding ? old.cents + cost : old.cents - cost} &&
+        next.cents >= 0;
+    }
+    function moveAmounts(b, s, a, cost) {
+      return s.paidCents == b.paidCents && s.hasPaid == b.hasPaid &&
+        s.pendingCents == b.pendingCents + (a.to == 0 ? cost : 0) - (a.from == 0 ? cost : 0);
+    }
+    function validMove(b, s, a, items) {
+      let fromKey = string(a.from);
+      let toKey = string(a.to);
+      let cost = amountCents(items[a.line].unitPrice);
+      return a.from is int && a.to is int && a.from >= 0 && a.to >= 0 && a.from != a.to &&
+        b.assignments.get(a.id, 0) == a.from &&
+        s.assignments.diff(b.assignments).affectedKeys().hasOnly([a.id]) &&
+        (a.to == 0 ? !(a.id in s.assignments) : s.assignments.get(a.id, 0) == a.to) &&
+        s.groups.size() == b.groups.size() &&
+        s.groups.diff(b.groups).affectedKeys().hasOnly([fromKey, toKey]) &&
+        (a.from == 0 || (fromKey in b.groups && fromKey in s.groups && validMoveGroup(b, s, fromKey, a.id, cost, false))) &&
+        (a.to == 0 || (toKey in b.groups && toKey in s.groups && validMoveGroup(b, s, toKey, a.id, cost, true))) &&
+        moveAmounts(b, s, a, cost);
+    }
+    function validPay(b, s, a) {
+      let key = string(a.group);
+      let old = b.groups[key];
+      let next = s.groups[key];
+      return a.keys().hasOnly(['type','group']) && a.group is int &&
+        old.paid == false && old.units.size() > 0 && next.paid == true &&
+        next.diff(old).affectedKeys().hasOnly(['paid','paidBy','paidAt']) &&
+        next.paidBy is string && next.paidBy.size() > 0 && next.paidBy.size() <= 200 &&
+        next.paidAt is string && next.paidAt.size() <= 40 &&
+        s.groups.size() == b.groups.size() && s.groups.diff(b.groups).affectedKeys().hasOnly([key]) &&
+        s.assignments == b.assignments && s.pendingCents == b.pendingCents &&
+        s.paidCents == b.paidCents + old.cents && s.hasPaid == true;
+    }
+    function validTransition(b, s, items) {
+      let a = s.action;
+      return s.signature == b.signature && s.revision == b.revision + 1 &&
+        ((a.type == 'add' && validAdd(b, s, a)) ||
+         (a.type == 'move' && a.keys().hasOnly(['type','id','line','unit','from','to']) &&
+           validUnit(items, a) && validMove(b, s, a, items)) ||
+         (a.type == 'pay' && validPay(b, s, a)));
     }
     function splitGuard() {
       let before = resource.data.get('splitPayment', null);
@@ -50,22 +138,26 @@ service cloud.firestore {
       let oldStatus = resource.data.status;
       let newStatus = request.resource.data.status;
       let stable = request.resource.data.items == resource.data.items && request.resource.data.total == resource.data.total;
-      let paid = before != null && before.get('hasPaid', false);
-      return (before == null && after == null && request.resource.data.get('paymentMethod', '') != 'Por grupos') || (stable &&
-        ((before == after && oldStatus == newStatus) || isApprovedCashier()) &&
-        (after == null || validSplit(after, request.resource.data.total)) &&
-        (before != null || after == null || (oldStatus == 'open' && newStatus == 'open' && after.revision == 1)) &&
-        (before == null || after == null || after == before ||
-          (after.signature == before.signature && after.revision == before.revision + 1 &&
-           after.paidCents >= before.paidCents && (!paid || after.hasPaid))) &&
-        (before == null || after != null ||
-          (!paid && oldStatus == 'open' && newStatus == 'open') ||
-          (isManager() && oldStatus == 'closed' && newStatus == 'open' &&
-            request.resource.data.get('previousSplitPayment', null) == before)) &&
-        (newStatus != 'closed' || (after != null && after.completed && after.pendingCents == 0 &&
-          after.paidCents >= request.resource.data.total * 100 - 0.001 &&
-          after.paidCents <= request.resource.data.total * 100 + 0.001 &&
-          request.resource.data.get('paymentMethod', '') == 'Por grupos')));
+      let total = resource.data.total;
+      let items = resource.data.items;
+      return (before == null && after == null && request.resource.data.get('paymentMethod', '') != 'Por grupos') ||
+        (stable && (
+          (before != null && after == before && oldStatus == newStatus &&
+            !request.resource.data.diff(resource.data).affectedKeys().hasAny(['paymentMethod','previousSplitPayment','closedAt','chargedBy','chargedByAvatar','amountReceived','changeDue'])) ||
+          (isApprovedCashier() && (
+            (oldStatus == 'open' && newStatus == 'open' && after != null && validSplit(after, total) &&
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['splitPayment','updatedAt']) &&
+              validTransition(before == null ? initialSplit(total, after.signature) : before, after, items)) ||
+            (oldStatus == 'open' && newStatus == 'open' && before != null && after == null && !before.hasPaid &&
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['splitPayment','updatedAt'])) ||
+            (oldStatus == 'open' && newStatus == 'closed' && before != null && after == before &&
+              validSplit(after, total) && after.completed && after.pendingCents == 0 &&
+              after.paidCents == amountCents(total) && request.resource.data.paymentMethod == 'Por grupos' &&
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','paymentMethod','chargedBy','chargedByAvatar','closedAt','amountReceived','changeDue','updatedAt'])) ||
+            (isManager() && oldStatus == 'closed' && newStatus == 'open' && before != null && after == null &&
+              request.resource.data.get('previousSplitPayment', null) == before)
+          ))
+        ));
     }
     match /orders/{orderId} {
       // Para el MVP. En producción, reemplazar por roles del documento users/{uid}
