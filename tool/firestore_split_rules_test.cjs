@@ -38,9 +38,25 @@ async function main() {
     const current = (await getDoc(ref('race'))).data();
     if(current.splitPayment.revision !== 1 || current.splitPayment.groups[0].units.length !== 1 || current.splitPayment.groups[0].units[0] !== '0:1') throw Error('La concurrencia sobrescribió la asignación');
     console.log('PASS: conflicto de transacciones no sobrescribe otro cobro.');
-    await seed('forged');
-    await assertFails(updateDoc(ref('forged'), {splitPayment:split(1,[group(1,[],true)],1200,0,true,true)}));
-    console.log('PASS: la regla rechaza un cobro fabricado.');
+    const invalidCases = [
+      ['empty_paid', split(1,[group(1,[],true)],1200,0,true,true)],
+      ['duplicate_unit', split(1,[group(1,['0:0']),group(2,['0:0'])],0,0,false,false)],
+      ['unknown_unit', split(1,[group(1,['9:9'])],0,600,false,false)],
+      ['forged_amount', split(1,[group(1,['0:0'],true)],1200,0,true,true)],
+    ];
+    const failures = [];
+    for (const [id, payload] of invalidCases) {
+      await seed(id);
+      try {
+        await updateDoc(ref(id), {splitPayment: payload});
+        failures.push(id);
+        console.error('FAIL: reglas aceptaron ' + id);
+      } catch (e) {
+        if (e.code !== 'permission-denied') throw e;
+        console.log('PASS: reglas rechazaron ' + id);
+      }
+    }
+    if (failures.length) throw Error('Registros inválidos aceptados: ' + failures.join(', '));
   } finally { await env.cleanup(); }
 }
 main().catch(e => { console.error(e); process.exitCode=1; });
