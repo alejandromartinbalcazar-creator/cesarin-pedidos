@@ -36,6 +36,32 @@ void main() {
     expect(priceForOrderLocation(tamalXl, 'Delivery - Calle 123'), 8);
   });
 
+  test('un producto renombrado conserva la tarifa especial por su id', () {
+    const renamed = Product(
+        id: 'tamal_de_chancho',
+        name: 'Tamal Césarín de chancho',
+        price: 6,
+        category: 'Tamales');
+
+    expect(priceForOrderLocation(renamed, 'Para llevar'), 5);
+  });
+
+  test('un producto desactivado no se ofrece en el catálogo combinado', () {
+    final tamal =
+        catalog.singleWhere((product) => product.name == 'Tamal de pollo');
+    final products = mergeCatalogWithOverrides([
+      Product(
+          id: tamal.productId,
+          name: tamal.name,
+          price: tamal.price,
+          category: tamal.category,
+          active: false),
+    ]);
+
+    expect(products.any((product) => product.productId == tamal.productId),
+        isFalse);
+  });
+
   test('el catálogo inicial tiene productos y precios positivos', () {
     expect(catalog, isNotEmpty);
     expect(catalog.every((product) => product.price > 0), isTrue);

@@ -2,10 +2,12 @@ const CESARIN_CONFIG = Object.freeze({
   projectId: 'cesarin-pedidos',
   databaseId: '(default)',
   collectionId: 'orders',
+  demandCollectionId: 'unmetDemand',
   spreadsheetId: '1asP1lHkTWa24-RdbUDogZa82-qvco9A091DVP2p1AZ4',
   timeZone: 'America/Lima',
   ordersSheet: 'Pedidos',
   itemsSheet: 'Detalle de productos',
+  demandSheet: 'Demanda no atendida',
   logSheet: 'Sincronización',
 });
 
@@ -74,6 +76,18 @@ function sincronizarPedidos() {
 
     const orderRows = crearFilasDePedidos_(orders);
     const itemRows = crearFilasDeDetalle_(orders);
+    // La demanda no atendida tiene pocos registros y puede eliminarse o
+    // corregirse desde Gerencia. Por eso se vuelve a leer completa en cada
+    // ejecución: así la hoja siempre representa el estado real de Firebase.
+    const demand = obtenerTodosLosDocumentos_(
+      CESARIN_CONFIG.demandCollectionId
+    );
+    demand.sort(
+      (left, right) =>
+        fechaEnMilisegundos_(right.createdAt) -
+        fechaEnMilisegundos_(left.createdAt)
+    );
+    const demandRows = crearFilasDeDemanda_(demand);
 
     if (mustRunFullSync) {
       escribirTabla_(
@@ -109,6 +123,15 @@ function sincronizarPedidos() {
       );
     }
 
+    escribirTabla_(
+      spreadsheet,
+      CESARIN_CONFIG.demandSheet,
+      encabezadosDemanda_(),
+      demandRows,
+      [2],
+      [6]
+    );
+
     properties.setProperty(
       'CESARIN_LAST_SYNC',
       syncStartedAt.toISOString()
@@ -118,7 +141,7 @@ function sincronizarPedidos() {
       mustRunFullSync ? 'Correcta (completa)' : 'Correcta (incremental)',
       orders.length,
       itemRows.length,
-      ''
+      'Demanda no atendida: ' + demandRows.length
     );
 
     SpreadsheetApp.flush();
@@ -140,16 +163,20 @@ function sincronizarPedidos() {
 }
 
 function obtenerTodosLosPedidos_() {
+  return obtenerTodosLosDocumentos_(CESARIN_CONFIG.collectionId);
+}
+
+function obtenerTodosLosDocumentos_(collectionId) {
   const baseUrl =
     'https://firestore.googleapis.com/v1/projects/' +
     encodeURIComponent(CESARIN_CONFIG.projectId) +
     '/databases/' +
     encodeURIComponent(CESARIN_CONFIG.databaseId) +
     '/documents/' +
-    encodeURIComponent(CESARIN_CONFIG.collectionId);
+    encodeURIComponent(collectionId);
 
   const token = ScriptApp.getOAuthToken();
-  const orders = [];
+  const documents = [];
   let pageToken = '';
 
   do {
@@ -174,12 +201,12 @@ function obtenerTodosLosPedidos_() {
 
     const payload = JSON.parse(responseText || '{}');
     (payload.documents || []).forEach((document) => {
-      orders.push(decodificarDocumento_(document));
+      documents.push(decodificarDocumento_(document));
     });
     pageToken = payload.nextPageToken || '';
   } while (pageToken);
 
-  return orders;
+  return documents;
 }
 
 function obtenerPedidosActualizadosDesde_(since) {
@@ -396,6 +423,40 @@ function crearFilasDeDetalle_(orders) {
     });
   });
   return rows;
+}
+
+function encabezadosDemanda_() {
+  return [
+    'ID registro',
+    'Fecha y hora',
+    'Fecha de atención',
+    'Producto solicitado',
+    'Categoría',
+    'Precio estimado unitario S/',
+    'Cantidad solicitada',
+    'Valor potencial no atendido S/',
+    'Nota',
+    'Registrado por',
+  ];
+}
+
+function crearFilasDeDemanda_(entries) {
+  return entries.map((entry) => {
+    const quantity = numero_(entry.quantity);
+    const unitPrice = numero_(entry.estimatedUnitPrice);
+    return [
+      entry.id || '',
+      fecha_(entry.createdAt),
+      entry.dayKey || '',
+      entry.productName || '',
+      entry.category || '',
+      unitPrice,
+      quantity,
+      quantity * unitPrice,
+      entry.note || '',
+      entry.createdBy || '',
+    ];
+  });
 }
 
 function escribirTabla_(

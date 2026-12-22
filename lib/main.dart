@@ -27,10 +27,34 @@ final dateTimeFormat = DateFormat('dd/MM · HH:mm', 'es_PE');
 final appTextScale = ValueNotifier<double>(1.15);
 final profilePhotoRefresh =
     ValueNotifier<int>(DateTime.now().millisecondsSinceEpoch);
-const appVersion = 'v0.9.7 · 29 jul 2026';
+const appVersion = 'v0.9.10 · 08 ago 2026';
 const avatarOptions = ['🧔', '👨', '👨‍🍳', '👨‍💼', '👨‍🎓', '👩', '👩‍🍳'];
 
 const versionNotes = <VersionNote>[
+  VersionNote(
+    version: 'v0.9.10',
+    date: '08 ago 2026',
+    changes: [
+      'Los pedidos programados ahora se presentan como Recordatorio de pedido, con acceso visible desde el inicio.',
+      'El recordatorio pide definir fecha y hora antes de poder guardarse.',
+    ],
+  ),
+  VersionNote(
+    version: 'v0.9.9',
+    date: '08 ago 2026',
+    changes: [
+      'Gerencia ahora se organiza por Operación, Administración y Análisis.',
+      'Se agregó el registro exclusivo de demanda no atendida para planificar mejor la producción.',
+    ],
+  ),
+  VersionNote(
+    version: 'v0.9.8',
+    date: '07 ago 2026',
+    changes: [
+      'Gerencia puede modificar precios, nombres, categorías y descripciones del catálogo.',
+      'Los productos se desactivan sin borrar las ventas ni las métricas históricas.',
+    ],
+  ),
   VersionNote(
     version: 'v0.9.7',
     date: '29 jul 2026',
@@ -969,6 +993,35 @@ class _RoleHubState extends State<RoleHub> {
                           SizedBox(width: cardWidth, child: role),
                       ],
                     ),
+                    const SizedBox(height: CesarinSpacing.md),
+                    Card(
+                      margin: EdgeInsets.zero,
+                      child: ListTile(
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => OrderStart(
+                              user: user,
+                              isReminder: true,
+                            ),
+                          ),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: CesarinSpacing.md,
+                          vertical: CesarinSpacing.xs,
+                        ),
+                        leading: const CircleAvatar(
+                          backgroundColor: CesarinColors.peach,
+                          child: Icon(Icons.schedule_outlined,
+                              color: CesarinColors.espresso),
+                        ),
+                        title: const Text('Recordatorio de pedido',
+                            style: TextStyle(fontWeight: FontWeight.w700)),
+                        subtitle: const Text(
+                            'Anota un pedido para una fecha y hora futura'),
+                        trailing: const Icon(Icons.chevron_right),
+                      ),
+                    ),
                     if (user.roles.length > 1) ...[
                       const SizedBox(height: CesarinSpacing.md),
                       Card(
@@ -1357,6 +1410,14 @@ class _WaiterHomeState extends State<WaiterHome> {
       appBar: AppBar(
           title: UserTitle(user: widget.user, label: 'Mesero'),
           actions: [
+            IconButton(
+                tooltip: 'Nuevo recordatorio de pedido',
+                onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => OrderStart(
+                            user: widget.user, isReminder: true))),
+                icon: const Icon(Icons.schedule_outlined)),
             OrderFilterMenu(
                 value: filter,
                 onSelected: (value) => setState(() => filter = value))
@@ -1430,6 +1491,14 @@ class _KitchenHomeState extends State<KitchenHome> {
                     snack(context, 'Campanita activada para nuevos pedidos.');
                   },
                 ),
+                IconButton(
+                    tooltip: 'Nuevo recordatorio de pedido',
+                    onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => OrderStart(
+                                user: widget.user, isReminder: true))),
+                    icon: const Icon(Icons.schedule_outlined)),
                 OrderFilterMenu(
                     value: filter,
                     onSelected: (value) => setState(() => filter = value))
@@ -1915,8 +1984,9 @@ class ImprovedOrderCard extends StatelessWidget {
 /*
 /*
 class OrderStart extends StatelessWidget {
-  const OrderStart({super.key, required this.user});
+  const OrderStart({super.key, required this.user, this.isReminder = false});
   final AppUser user;
+  final bool isReminder;
   Future<void> choose(BuildContext context, String location, {bool needsContact = false}) async {
     String? customerName;
     String? customerAddress;
@@ -1937,8 +2007,9 @@ class OrderStart extends StatelessWidget {
 
 */
 class OrderStart extends StatelessWidget {
-  const OrderStart({super.key, required this.user});
+  const OrderStart({super.key, required this.user, this.isReminder = false});
   final AppUser user;
+  final bool isReminder;
   Future<void> choose(BuildContext context, String location, {bool needsContact = false}) async {
     String? customerName;
     String? customerAddress;
@@ -1991,8 +2062,9 @@ class OrderStart extends StatelessWidget {
 
 */
 class OrderStart extends StatelessWidget {
-  const OrderStart({super.key, required this.user});
+  const OrderStart({super.key, required this.user, this.isReminder = false});
   final AppUser user;
+  final bool isReminder;
   Future<void> choose(BuildContext context, String location,
       {bool needsContact = false}) async {
     String? customerName;
@@ -2056,7 +2128,8 @@ class OrderStart extends StatelessWidget {
                 initialLocation: location,
                 customerName: customerName,
                 customerAddress: customerAddress,
-                customerReference: customerReference)));
+                customerReference: customerReference,
+                reminderMode: isReminder)));
     if (saved == true && context.mounted) Navigator.pop(context);
   }
 
@@ -2104,7 +2177,10 @@ class OrderStart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('¿Dónde es el pedido?')),
+        appBar: AppBar(
+            title: Text(isReminder
+                ? '¿Dónde será el recordatorio?'
+                : '¿Dónde es el pedido?')),
         body: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 960),
@@ -2130,7 +2206,9 @@ class OrderStart extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        'Primero selecciona la mesa o tipo de atención',
+                        isReminder
+                            ? 'Selecciona la mesa o tipo de atención'
+                            : 'Primero selecciona la mesa o tipo de atención',
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
                       const SizedBox(height: CesarinSpacing.md),
@@ -2185,7 +2263,8 @@ class OrderEditor extends StatefulWidget {
       this.initialLocation,
       this.customerName,
       this.customerAddress,
-      this.customerReference});
+      this.customerReference,
+      this.reminderMode = false});
   final AppUser user;
   final String? orderId;
   final Map<String, dynamic>? initial;
@@ -2193,6 +2272,7 @@ class OrderEditor extends StatefulWidget {
   final String? customerName;
   final String? customerAddress;
   final String? customerReference;
+  final bool reminderMode;
   @override
   State<OrderEditor> createState() => _OrderEditorState2();
 }
@@ -2205,6 +2285,7 @@ class _OrderEditorState extends State<OrderEditor>
   final search = TextEditingController();
   final Map<String, int> quantities = {};
   final List<Product> customProducts = [];
+  final List<Product> initialProducts = [];
   bool saving = false;
   @override
   void initState() {
@@ -2487,10 +2568,12 @@ class _OrderEditorState2 extends State<OrderEditor> {
   late final TextEditingController search;
   final Map<String, int> quantities = {};
   final List<Product> customProducts = [];
+  final List<Product> initialProducts = [];
   bool saving = false;
   DateTime? scheduledFor;
   String? scheduledName;
   String? selectedCategory;
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? productSubscription;
 
   @override
   void initState() {
@@ -2507,35 +2590,49 @@ class _OrderEditorState2 extends State<OrderEditor> {
     for (final item in (widget.initial?['items'] as List? ?? [])) {
       final name = item['name'].toString();
       quantities[name] = (item['quantity'] as num).toInt();
-      if (!catalog.any((product) => product.name == name)) {
-        customProducts.add(Product(
-            name: name,
-            price: (item['unitPrice'] as num).toDouble(),
-            category: item['category']?.toString() ?? 'Extras'));
-      }
+      initialProducts.add(Product(
+          id: item['productId']?.toString() ?? productKey(name),
+          name: name,
+          price: (item['unitPrice'] as num).toDouble(),
+          category: item['category']?.toString() ?? 'Extras'));
     }
-    loadSharedProducts();
+    watchSharedProducts();
   }
 
   @override
   void dispose() {
+    productSubscription?.cancel();
     table.dispose();
     notes.dispose();
     search.dispose();
     super.dispose();
   }
 
-  /// Aplica la tarifa correcta de los tamales según la modalidad elegida antes
-  /// de mostrar los productos y antes de guardar el pedido.
-  List<Product> get products => [
-        for (final product in catalog)
+  /// Aplica los cambios del catálogo y luego la tarifa de la modalidad.
+  List<Product> get products {
+    final current = mergeCatalogWithOverrides(customProducts);
+    final historicIds = <String>{};
+    if (widget.initial != null) {
+      for (final historic in initialProducts) {
+        historicIds.add(historic.productId);
+        current.removeWhere((product) =>
+            product.productId == historic.productId ||
+            product.name.toLowerCase() == historic.name.toLowerCase());
+        current.add(historic);
+      }
+    }
+    return [
+        for (final product in current)
           Product(
               name: product.name,
-              price: priceForOrderLocation(product, table.text),
+              price: historicIds.contains(product.productId)
+                  ? product.price
+                  : priceForOrderLocation(product, table.text),
               category: product.category,
-              description: product.description),
-        ...customProducts,
+              description: product.description,
+              id: product.id),
       ];
+  }
   double get total => products.fold(
       0,
       (value, product) =>
@@ -2576,24 +2673,27 @@ class _OrderEditorState2 extends State<OrderEditor> {
         Color(0xFFFFE3ED),
       ][index % 6];
 
-  Future<void> loadSharedProducts() async {
-    try {
-      final snapshot =
-          await FirebaseFirestore.instance.collection('customProducts').get();
+  void watchSharedProducts() {
+    productSubscription = FirebaseFirestore.instance
+        .collection('customProducts')
+        .snapshots()
+        .listen((snapshot) {
       if (!mounted) return;
       setState(() {
-        for (final doc in snapshot.docs) {
-          final data = doc.data();
-          final product = Product(
-              name: data['name'].toString(),
-              price: (data['price'] as num).toDouble(),
-              category: data['category']?.toString() ?? 'Extras');
-          if (!products.any((existing) =>
-              existing.name.toLowerCase() == product.name.toLowerCase()))
-            customProducts.add(product);
-        }
+        customProducts
+          ..clear()
+          ..addAll(snapshot.docs.map((doc) {
+            final data = doc.data();
+            return Product(
+                id: doc.id,
+                name: data['name']?.toString() ?? 'Producto sin nombre',
+                price: (data['price'] as num?)?.toDouble() ?? 0,
+                category: data['category']?.toString() ?? 'Extras',
+                description: data['description']?.toString(),
+                active: data['active'] != false);
+          }));
       });
-    } catch (_) {}
+    });
   }
 
   void setQuantity(Product product, int value) => setState(() {
@@ -2710,7 +2810,7 @@ class _OrderEditorState2 extends State<OrderEditor> {
     final accepted = await showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
-                title: const Text('Programar pedido'),
+                title: const Text('Configurar recordatorio'),
                 content: TextField(
                     controller: name,
                     textCapitalization: TextCapitalization.words,
@@ -2735,7 +2835,7 @@ class _OrderEditorState2 extends State<OrderEditor> {
       });
       if (mounted)
         snack(context,
-            'Pedido programado para ${DateFormat('dd/MM · HH:mm', 'es_PE').format(when)}. Ahora presiona Programar.');
+            'Recordatorio configurado para ${DateFormat('dd/MM · HH:mm', 'es_PE').format(when)}. Ahora guarda el pedido.');
     } else if (accepted == true && mounted) {
       snack(context, 'Indica un nombre y una fecha/hora futura.');
     }
@@ -2797,6 +2897,7 @@ class _OrderEditorState2 extends State<OrderEditor> {
         .where((product) => quantities.containsKey(product.name))
         .map((product) => {
               'name': product.name,
+              'productId': product.productId,
               'category': product.category,
               'unitPrice': product.price,
               'quantity': quantities[product.name],
@@ -2905,7 +3006,9 @@ class _OrderEditorState2 extends State<OrderEditor> {
                   onPressed: returnToCategories,
                 ),
           title: Text(
-            widget.orderId == null ? 'Nuevo pedido' : 'Editar pedido',
+            widget.orderId == null
+                ? (widget.reminderMode ? 'Recordatorio de pedido' : 'Nuevo pedido')
+                : 'Editar pedido',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -2942,7 +3045,7 @@ class _OrderEditorState2 extends State<OrderEditor> {
                   value: 'schedule',
                   child: ListTile(
                     leading: Icon(Icons.schedule),
-                    title: Text('Programar pedido'),
+                    title: Text('Configurar recordatorio'),
                   ),
                 ),
               ],
@@ -2953,10 +3056,17 @@ class _OrderEditorState2 extends State<OrderEditor> {
             child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: FilledButton(
-                    onPressed: saving ? null : save,
+                    onPressed: saving ||
+                            (widget.reminderMode && scheduledFor == null)
+                        ? null
+                        : save,
                     child: Text(saving
                         ? 'Guardando...'
-                        : '${scheduledFor == null ? 'Guardar' : 'Programar'} · ${soles.format(total)}')))),
+                        : '${scheduledFor == null
+                                ? (widget.reminderMode
+                                    ? 'Configura fecha y guarda'
+                                    : 'Guardar')
+                                : 'Guardar recordatorio'} · ${soles.format(total)}')))),
         body: ListView(padding: const EdgeInsets.all(12), children: [
           if (widget.initial != null) AuditLine(data: widget.initial!),
           if (scheduledFor != null)
@@ -2966,6 +3076,17 @@ class _OrderEditorState2 extends State<OrderEditor> {
                     avatar: const Icon(Icons.schedule, size: 18),
                     label: Text(
                         'Programado: ${DateFormat('dd/MM · HH:mm', 'es_PE').format(scheduledFor!)} · ${scheduledName ?? ''}'))),
+          if (widget.reminderMode && scheduledFor == null)
+            Card(
+              color: CesarinColors.peach,
+              child: ListTile(
+                leading: const Icon(Icons.schedule_outlined),
+                title: const Text('Define cuándo recordarlo'),
+                subtitle: const Text('Elige fecha, hora y nombre de referencia.'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: scheduleOrder,
+              ),
+            ),
           TextField(
               controller: search,
               onChanged: (_) => setState(() {}),
@@ -3676,15 +3797,6 @@ class _ManagerHomeState2 extends State<ManagerHome> {
     }
   }
 
-  Future<void> pickDay() async {
-    final picked = await showDatePicker(
-        context: context,
-        firstDate: DateTime(2024),
-        lastDate: DateTime.now().add(const Duration(days: 365)),
-        initialDate: day);
-    if (picked != null) setState(() => day = dateOnly(picked));
-  }
-
   Future<void> announceUpdate() async {
     try {
       await FirebaseFirestore.instance
@@ -3706,28 +3818,18 @@ class _ManagerHomeState2 extends State<ManagerHome> {
         appBar: AppBar(
             title: UserTitle(user: widget.user, label: 'Gerencia'),
             actions: [
-              OrderFilterMenu(
-                  value: filter,
-                  onSelected: (value) => setState(() => filter = value)),
-              IconButton(
-                  tooltip: 'Abrir análisis en Google Sheets',
-                  onPressed: openSheets,
-                  icon: const Icon(Icons.table_chart)),
-              IconButton(
-                  tooltip: 'Solicitudes de acceso',
-                  onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => const ApprovalScreen())),
-                  icon: const Icon(Icons.manage_accounts)),
-              IconButton(
-                  tooltip: 'Avisar nueva versión',
-                  onPressed: announceUpdate,
-                  icon: const Icon(Icons.campaign)),
-              IconButton(
-                  tooltip: 'Elegir fecha',
-                  onPressed: pickDay,
-                  icon: const Icon(Icons.calendar_month)),
+              PopupMenuButton<String>(
+                  tooltip: 'Más opciones',
+                  onSelected: (value) {
+                    if (value == 'announce') announceUpdate();
+                  },
+                  itemBuilder: (context) => const [
+                        PopupMenuItem(
+                            value: 'announce',
+                            child: ListTile(
+                                leading: Icon(Icons.campaign_outlined),
+                                title: Text('Avisar nueva versión')))
+                      ]),
             ]),
         body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
           stream: FirebaseFirestore.instance.collection('orders').snapshots(),
@@ -3736,11 +3838,9 @@ class _ManagerHomeState2 extends State<ManagerHome> {
             if (!snapshot.hasData)
               return const Center(child: CircularProgressIndicator());
             final allOrders = snapshot.data!.docs;
-            final docs = applyOrderFilter(
-                allOrders
-                    .where((doc) => sameDay(orderDisplayDate(doc.data()), day)),
-                widget.user,
-                filter);
+            final docs = allOrders
+                .where((doc) => sameDay(orderDisplayDate(doc.data()), day))
+                .toList();
             final closed =
                 docs.where((doc) => doc.data()['status'] == 'closed').toList();
             final open =
@@ -3750,18 +3850,16 @@ class _ManagerHomeState2 extends State<ManagerHome> {
                 0,
                 (value, doc) =>
                     value + (doc.data()['total'] as num? ?? 0).toDouble());
-            return ListView(padding: const EdgeInsets.all(12), children: [
+            final deleteRequests = allOrders
+                .where((doc) => doc.data()['deleteRequested'] == true)
+                .length;
+            return ListView(padding: const EdgeInsets.all(16), children: [
               DayNavigator(
                   day: day,
                   allowFuture: true,
                   onChanged: (value) => setState(() => day = value)),
-              Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: FilledButton.tonalIcon(
-                      onPressed: openSheets,
-                      icon: const Icon(Icons.table_chart),
-                      label: const Text('Abrir análisis en Google Sheets'))),
-              Text('Análisis del día',
+              const SizedBox(height: 8),
+              Text('Resumen del día',
                   style: Theme.of(context).textTheme.titleLarge),
               Wrap(spacing: 8, runSpacing: 8, children: [
                 Metric(label: 'Ventas cerradas', value: soles.format(total)),
@@ -3770,27 +3868,563 @@ class _ManagerHomeState2 extends State<ManagerHome> {
                     label: 'Producto más vendido',
                     value: analysis.topProductLabel)
               ]),
-              DeletionRequestsSection(
-                  orders: allOrders
-                      .where((doc) => doc.data()['deleteRequested'] == true)
-                      .toList(),
-                  user: widget.user),
-              SalesHeatMap(orders: allOrders),
-              const SizedBox(height: 14),
-              Text('Pedidos abiertos',
+              const SizedBox(height: 20),
+              Text('Operación',
                   style: Theme.of(context).textTheme.titleLarge),
-              ...open.map((doc) => ImprovedOrderCard(
-                  doc: doc, user: widget.user, mode: OrderMode.kitchen)),
-              ClosedOrdersSection(orders: closed, user: widget.user),
-              const SizedBox(height: 14),
-              Text('Productos más vendidos',
+              ManagerHubCard(
+                  icon: Icons.receipt_long_outlined,
+                  title: 'Pedidos del día',
+                  subtitle: '${open.length} abiertos · ${closed.length} cerrados',
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ManagerOrdersScreen(user: widget.user, initialDay: day)))),
+              ManagerHubCard(
+                  icon: Icons.schedule_outlined,
+                  title: 'Recordatorio de pedido',
+                  subtitle: 'Anota un pedido para una fecha y hora futura',
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OrderStart(user: widget.user, isReminder: true)))),
+              ManagerHubCard(
+                  icon: Icons.notifications_active_outlined,
+                  title: 'Registrar demanda no atendida',
+                  subtitle: 'Anota en segundos lo que un cliente solicitó',
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DemandLogScreen(user: widget.user, initialDay: day)))),
+              ManagerHubCard(
+                  icon: Icons.delete_outline,
+                  title: 'Pedidos marcados para borrar',
+                  subtitle: deleteRequests == 0 ? 'No hay solicitudes pendientes' : '$deleteRequests solicitud(es) por revisar',
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ManagerOrdersScreen(user: widget.user, initialDay: day, focusDeletionRequests: true)))),
+              const SizedBox(height: 20),
+              Text('Administración',
                   style: Theme.of(context).textTheme.titleLarge),
-              ...analysis.topProducts.map((item) => ListTile(
-                  title: Text(item.name),
-                  trailing: Text('${item.quantity} und.'))),
+              ManagerHubCard(
+                  icon: Icons.inventory_2_outlined,
+                  title: 'Administrar productos',
+                  subtitle: 'Cambiar precios, nombres y disponibilidad',
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProductCatalogManager(user: widget.user)))),
+              ManagerHubCard(
+                  icon: Icons.manage_accounts_outlined,
+                  title: 'Equipo y accesos',
+                  subtitle: 'Aprobar usuarios y gestionar sus roles',
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ApprovalScreen()))),
+              const SizedBox(height: 20),
+              Text('Análisis', style: Theme.of(context).textTheme.titleLarge),
+              ManagerHubCard(
+                  icon: Icons.insights_outlined,
+                  title: 'Ventas y tendencias',
+                  subtitle: 'Productos vendidos y mapa de calor',
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ManagerAnalysisScreen(user: widget.user, initialDay: day)))),
+              Padding(
+                  padding: const EdgeInsets.only(top: 6, bottom: 28),
+                  child: FilledButton.tonalIcon(
+                      onPressed: openSheets,
+                      icon: const Icon(Icons.table_chart),
+                      label: const Text('Abrir análisis en Google Sheets'))),
             ]);
           },
         ),
+      );
+}
+
+class ManagerHubCard extends StatelessWidget {
+  const ManagerHubCard({super.key, required this.icon, required this.title, required this.subtitle, required this.onTap});
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        margin: const EdgeInsets.only(top: 10),
+        child: ListTile(
+          onTap: onTap,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+          leading: CircleAvatar(
+              backgroundColor: CesarinColors.gold.withValues(alpha: 0.28),
+              child: Icon(icon, color: CesarinColors.espresso)),
+          title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Padding(padding: const EdgeInsets.only(top: 3), child: Text(subtitle)),
+          trailing: const Icon(Icons.chevron_right),
+        ),
+      );
+}
+
+class ManagerOrdersScreen extends StatefulWidget {
+  const ManagerOrdersScreen({super.key, required this.user, required this.initialDay, this.focusDeletionRequests = false});
+  final AppUser user;
+  final DateTime initialDay;
+  final bool focusDeletionRequests;
+
+  @override
+  State<ManagerOrdersScreen> createState() => _ManagerOrdersScreenState();
+}
+
+class _ManagerOrdersScreenState extends State<ManagerOrdersScreen> {
+  late DateTime day = widget.initialDay;
+  OrderListFilter filter = OrderListFilter.newest;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Pedidos del día'), actions: [
+          OrderFilterMenu(value: filter, onSelected: (value) => setState(() => filter = value))
+        ]),
+        body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance.collection('orders').snapshots(),
+          builder: (context, snapshot) {
+            if (snapshot.hasError) return ErrorView(error: snapshot.error);
+            if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+            final allOrders = snapshot.data!.docs;
+            final docs = applyOrderFilter(
+                allOrders.where((doc) => sameDay(orderDisplayDate(doc.data()), day)),
+                widget.user,
+                filter);
+            final open = docs.where((doc) => isActiveOrder(doc.data())).toList();
+            final closed = docs.where((doc) => doc.data()['status'] == 'closed').toList();
+            final requests = allOrders.where((doc) => doc.data()['deleteRequested'] == true).toList();
+            return ListView(padding: const EdgeInsets.all(12), children: [
+              DayNavigator(day: day, allowFuture: true, onChanged: (value) => setState(() => day = value)),
+              if (widget.focusDeletionRequests || requests.isNotEmpty)
+                DeletionRequestsSection(orders: requests, user: widget.user),
+              const SizedBox(height: 8),
+              Text('Pedidos abiertos (${open.length})', style: Theme.of(context).textTheme.titleLarge),
+              if (open.isEmpty)
+                const Padding(padding: EdgeInsets.symmetric(vertical: 18), child: Text('No hay pedidos abiertos para este día.')),
+              ...open.map((doc) => ImprovedOrderCard(doc: doc, user: widget.user, mode: OrderMode.kitchen)),
+              ClosedOrdersSection(orders: closed, user: widget.user),
+              const SizedBox(height: 24),
+            ]);
+          },
+        ),
+      );
+}
+
+class ManagerAnalysisScreen extends StatefulWidget {
+  const ManagerAnalysisScreen({super.key, required this.user, required this.initialDay});
+  final AppUser user;
+  final DateTime initialDay;
+
+  @override
+  State<ManagerAnalysisScreen> createState() => _ManagerAnalysisScreenState();
+}
+
+class _ManagerAnalysisScreenState extends State<ManagerAnalysisScreen> {
+  late DateTime day = widget.initialDay;
+
+  Future<void> openSheets() async {
+    final opened = await openExternalUrl(sheetsUrl);
+    if (!opened && mounted) snack(context, 'No se pudo abrir Google Sheets.');
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Ventas y tendencias')),
+        body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance.collection('orders').snapshots(),
+          builder: (context, snapshot) {
+            if (snapshot.hasError) return ErrorView(error: snapshot.error);
+            if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+            final allOrders = snapshot.data!.docs;
+            final closed = allOrders.where((doc) => doc.data()['status'] == 'closed' && sameDay(orderDisplayDate(doc.data()), day)).toList();
+            final analysis = SalesAnalysis.fromOrders(closed);
+            final total = closed.fold<double>(0, (sum, doc) => sum + (doc.data()['total'] as num? ?? 0).toDouble());
+            return ListView(padding: const EdgeInsets.all(12), children: [
+              DayNavigator(day: day, allowFuture: true, onChanged: (value) => setState(() => day = value)),
+              FilledButton.tonalIcon(onPressed: openSheets, icon: const Icon(Icons.table_chart), label: const Text('Abrir análisis en Google Sheets')),
+              const SizedBox(height: 14),
+              Text('Análisis del día', style: Theme.of(context).textTheme.titleLarge),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                Metric(label: 'Ventas cerradas', value: soles.format(total)),
+                Metric(label: 'Producto más vendido', value: analysis.topProductLabel),
+              ]),
+              const SizedBox(height: 14),
+              SalesHeatMap(orders: allOrders),
+              const SizedBox(height: 14),
+              Text('Productos más vendidos', style: Theme.of(context).textTheme.titleLarge),
+              if (analysis.topProducts.isEmpty)
+                const Padding(padding: EdgeInsets.all(14), child: Text('Aún no hay ventas cerradas este día.')),
+              ...analysis.topProducts.map((item) => ListTile(leading: const Icon(Icons.shopping_bag_outlined), title: Text(item.name), trailing: Text('${item.quantity} und.'))),
+              const SizedBox(height: 28),
+            ]);
+          },
+        ),
+      );
+}
+
+class DemandLogScreen extends StatefulWidget {
+  const DemandLogScreen({super.key, required this.user, required this.initialDay});
+  final AppUser user;
+  final DateTime initialDay;
+
+  @override
+  State<DemandLogScreen> createState() => _DemandLogScreenState();
+}
+
+class _DemandLogScreenState extends State<DemandLogScreen> {
+  late DateTime day = widget.initialDay;
+
+  String get dayKey => DateFormat('yyyy-MM-dd').format(day);
+
+  List<Product> productsFromSnapshot(QuerySnapshot<Map<String, dynamic>> snapshot) {
+    final overrides = snapshot.docs.map((doc) {
+      final data = doc.data();
+      return Product(
+          id: doc.id,
+          name: data['name']?.toString() ?? 'Producto sin nombre',
+          price: (data['price'] as num?)?.toDouble() ?? 0,
+          category: data['category']?.toString() ?? 'Extras',
+          description: data['description']?.toString(),
+          active: data['active'] != false);
+    });
+    return mergeCatalogWithOverrides(overrides).toList()
+      ..sort((a, b) => a.name.compareTo(b.name));
+  }
+
+  Future<void> registerDemand(List<Product> products) async {
+    if (products.isEmpty) {
+      snack(context, 'Primero registra al menos un producto activo en el menú.');
+      return;
+    }
+    var selected = products.first;
+    final quantity = TextEditingController(text: '1');
+    final note = TextEditingController();
+    final accepted = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
+              title: const Text('Demanda no atendida'),
+              content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const Text('Registra solo el producto que el cliente pidió y no se pudo atender.'),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                    initialValue: selected.category,
+                    decoration: const InputDecoration(labelText: 'Categoría'),
+                    items: (products.map((item) => item.category).toSet().toList()..sort())
+                        .map((item) => DropdownMenuItem(value: item, child: Text(item)))
+                        .toList(),
+                    onChanged: (category) => setDialogState(() {
+                      selected = products.firstWhere((item) => item.category == category);
+                    })),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                    value: selected.productId,
+                    decoration: const InputDecoration(labelText: 'Producto solicitado'),
+                    items: products.where((item) => item.category == selected.category).map((item) => DropdownMenuItem(value: item.productId, child: Text(item.name))).toList(),
+                    onChanged: (id) => setDialogState(() {
+                      selected = products.firstWhere((item) => item.productId == id);
+                    })),
+                const SizedBox(height: 10),
+                TextField(
+                    controller: quantity,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'Cantidad solicitada', helperText: 'Por defecto: 1')),
+                TextField(
+                    controller: note,
+                    maxLines: 2,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(labelText: 'Nota opcional')),
+              ])),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancelar')),
+                FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Registrar')),
+              ],
+            )));
+    final cleanQuantity = int.tryParse(quantity.text.trim()) ?? 0;
+    final cleanNote = note.text.trim();
+    quantity.dispose();
+    note.dispose();
+    if (accepted != true) return;
+    if (cleanQuantity <= 0) {
+      if (mounted) snack(context, 'Indica una cantidad válida.');
+      return;
+    }
+    try {
+      await FirebaseFirestore.instance.collection('unmetDemand').add({
+        'productId': selected.productId,
+        'productName': selected.name,
+        'category': selected.category,
+        'quantity': cleanQuantity,
+        'estimatedUnitPrice': selected.price,
+        'note': cleanNote,
+        'dayKey': dayKey,
+        'createdAt': FieldValue.serverTimestamp(),
+        'createdBy': widget.user.name,
+        'createdByUid': widget.user.uid,
+      });
+      if (mounted) snack(context, 'Demanda registrada.');
+    } catch (error) {
+      if (mounted) snack(context, 'No se pudo registrar: $error');
+    }
+  }
+
+  Future<void> deleteDemand(String id, String label) async {
+    final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+              title: const Text('¿Eliminar registro?'),
+              content: Text('Se eliminará el registro de demanda: $label.'),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancelar')),
+                FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Eliminar')),
+              ],
+            ));
+    if (confirmed != true) return;
+    await FirebaseFirestore.instance.collection('unmetDemand').doc(id).delete();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Demanda no atendida')),
+        body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance.collection('customProducts').snapshots(),
+          builder: (context, productsSnapshot) {
+            if (productsSnapshot.hasError) return ErrorView(error: productsSnapshot.error);
+            if (!productsSnapshot.hasData) return const Center(child: CircularProgressIndicator());
+            final products = productsFromSnapshot(productsSnapshot.data!);
+            return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance.collection('unmetDemand').where('dayKey', isEqualTo: dayKey).snapshots(),
+              builder: (context, demandSnapshot) {
+                if (demandSnapshot.hasError) return ErrorView(error: demandSnapshot.error);
+                if (!demandSnapshot.hasData) return const Center(child: CircularProgressIndicator());
+                final entries = demandSnapshot.data!.docs.toList()
+                  ..sort((a, b) => orderDate(b.data()).compareTo(orderDate(a.data())));
+                final units = entries.fold<int>(0, (sum, doc) => sum + ((doc.data()['quantity'] as num?)?.toInt() ?? 0));
+                return ListView(padding: const EdgeInsets.all(16), children: [
+                  DayNavigator(day: day, allowFuture: true, onChanged: (value) => setState(() => day = value)),
+                  const Text('Usa este registro cuando un cliente pida algo que no se pudo vender. No cambia las ventas ni los pedidos.'),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(onPressed: () => registerDemand(products), icon: const Icon(Icons.add_alert), label: const Text('Registrar demanda')),
+                  const SizedBox(height: 18),
+                  Text('Registrado: $units unidad(es)', style: Theme.of(context).textTheme.titleLarge),
+                  if (entries.isEmpty)
+                    const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Text('No hay demanda no atendida registrada para este día.')),
+                  ...entries.map((doc) {
+                    final data = doc.data();
+                    final qty = (data['quantity'] as num?)?.toInt() ?? 0;
+                    final note = data['note']?.toString().trim() ?? '';
+                    return Card(child: ListTile(
+                      leading: const CircleAvatar(child: Icon(Icons.person_search_outlined)),
+                      title: Text('$qty × ${data['productName'] ?? 'Producto'}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                      subtitle: Text('${data['category'] ?? 'Sin categoría'}${note.isEmpty ? '' : ' · $note'}'),
+                      trailing: IconButton(tooltip: 'Eliminar registro', onPressed: () => deleteDemand(doc.id, '${data['productName'] ?? 'producto'} ($qty)'), icon: const Icon(Icons.delete_outline)),
+                    ));
+                  }),
+                  const SizedBox(height: 28),
+                ]);
+              },
+            );
+          },
+        ),
+      );
+}
+
+/// Pantalla exclusiva de Gerencia para mantener el catálogo sin editar código.
+class ProductCatalogManager extends StatelessWidget {
+  const ProductCatalogManager({super.key, required this.user});
+  final AppUser user;
+
+  Future<void> editProduct(BuildContext context, [Product? existing]) async {
+    final name = TextEditingController(text: existing?.name ?? '');
+    final price = TextEditingController(
+        text: existing == null ? '' : existing.price.toStringAsFixed(2));
+    final description = TextEditingController(text: existing?.description ?? '');
+    final options = <String>{
+      ...catalog.map((product) => product.category),
+      if (existing != null) existing.category,
+    }.toList()
+      ..sort();
+    var category = existing?.category ?? 'Extras';
+    final isNew = existing == null;
+    final accepted = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+                title: Text(isNew ? 'Nuevo producto' : 'Editar producto'),
+                content: SingleChildScrollView(
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  TextField(
+                      controller: name,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: const InputDecoration(labelText: 'Nombre')),
+                  TextField(
+                      controller: price,
+                      keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true),
+                      decoration: const InputDecoration(labelText: 'Precio en soles')),
+                  StatefulBuilder(
+                      builder: (context, setDialogState) =>
+                          DropdownButtonFormField<String>(
+                              initialValue: category,
+                              decoration:
+                                  const InputDecoration(labelText: 'Categoría'),
+                              items: options
+                                  .map((item) => DropdownMenuItem(
+                                      value: item, child: Text(item)))
+                                  .toList(),
+                              onChanged: (value) => setDialogState(
+                                  () => category = value ?? category))),
+                  TextField(
+                      controller: description,
+                      maxLines: 2,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: const InputDecoration(
+                          labelText: 'Descripción (opcional)',
+                          hintText: 'Ej.: incluye camote y sarsa')),
+                ])),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(dialog, false),
+                      child: const Text('Cancelar')),
+                  FilledButton(
+                      onPressed: () => Navigator.pop(dialog, true),
+                      child: const Text('Guardar')),
+                ]));
+    if (accepted != true) {
+      name.dispose();
+      price.dispose();
+      description.dispose();
+      return;
+    }
+    final cleanName = name.text.trim();
+    final cleanPrice = double.tryParse(price.text.replaceAll(',', '.'));
+    final cleanDescription = description.text.trim();
+    name.dispose();
+    price.dispose();
+    description.dispose();
+    if (cleanName.isEmpty || cleanPrice == null || cleanPrice <= 0) {
+      if (context.mounted) snack(context, 'Indica un nombre y precio válido.');
+      return;
+    }
+    final id = existing?.productId ??
+        FirebaseFirestore.instance.collection('customProducts').doc().id;
+    try {
+      await FirebaseFirestore.instance.collection('customProducts').doc(id).set({
+        'name': cleanName,
+        'price': cleanPrice,
+        'category': category,
+        'description': cleanDescription,
+        'active': true,
+        'updatedAt': FieldValue.serverTimestamp(),
+        'updatedBy': user.name,
+        if (isNew) 'createdAt': FieldValue.serverTimestamp(),
+        if (!isNew) 'baseProduct': catalog.any((product) => product.productId == id),
+      }, SetOptions(merge: true));
+      if (context.mounted) snack(context, 'Producto guardado.');
+    } catch (error) {
+      if (context.mounted) snack(context, 'No se pudo guardar: $error');
+    }
+  }
+
+  Future<void> setActive(
+      BuildContext context, Product product, bool active) async {
+    if (!active) {
+      final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialog) => AlertDialog(
+                  title: const Text('¿Desactivar producto?'),
+                  content: Text(
+                      '${product.name} dejará de aparecer al tomar pedidos. Las ventas anteriores y sus métricas se conservarán.'),
+                  actions: [
+                    TextButton(
+                        onPressed: () => Navigator.pop(dialog, false),
+                        child: const Text('Cancelar')),
+                    FilledButton(
+                        onPressed: () => Navigator.pop(dialog, true),
+                        child: const Text('Desactivar')),
+                  ]));
+      if (confirmed != true) return;
+    }
+    try {
+      await FirebaseFirestore.instance
+          .collection('customProducts')
+          .doc(product.productId)
+          .set({
+        'name': product.name,
+        'price': product.price,
+        'category': product.category,
+        'description': product.description ?? '',
+        'active': active,
+        'baseProduct': catalog
+            .any((baseProduct) => baseProduct.productId == product.productId),
+        'updatedAt': FieldValue.serverTimestamp(),
+        'updatedBy': user.name,
+      }, SetOptions(merge: true));
+      if (context.mounted) {
+        snack(context, active ? 'Producto reactivado.' : 'Producto desactivado.');
+      }
+    } catch (error) {
+      if (context.mounted) snack(context, 'No se pudo actualizar: $error');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Administrar productos')),
+        floatingActionButton: FloatingActionButton.extended(
+            onPressed: () => editProduct(context),
+            icon: const Icon(Icons.add),
+            label: const Text('Nuevo producto')),
+        body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            stream: FirebaseFirestore.instance
+                .collection('customProducts')
+                .snapshots(),
+            builder: (context, snapshot) {
+              if (snapshot.hasError) return ErrorView(error: snapshot.error);
+              if (!snapshot.hasData) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              final overrides = snapshot.data!.docs
+                  .map((doc) {
+                    final data = doc.data();
+                    return Product(
+                        id: doc.id,
+                        name: data['name']?.toString() ?? 'Producto sin nombre',
+                        price: (data['price'] as num?)?.toDouble() ?? 0,
+                        category: data['category']?.toString() ?? 'Extras',
+                        description: data['description']?.toString(),
+                        active: data['active'] != false);
+                  })
+                  .toList();
+              final active = mergeCatalogWithOverrides(overrides)
+                ..sort((a, b) => a.name.compareTo(b.name));
+              final inactive = overrides
+                  .where((product) => !product.active)
+                  .toList()
+                ..sort((a, b) => a.name.compareTo(b.name));
+              Widget item(Product product, {bool isInactive = false}) => Card(
+                      child: ListTile(
+                    enabled: !isInactive,
+                    title: Text(product.name),
+                    subtitle: Text(
+                        '${product.category}${product.description == null || product.description!.isEmpty ? '' : ' · ${product.description}'}'),
+                    trailing: Wrap(spacing: 2, children: [
+                      Text(soles.format(product.price),
+                          style: const TextStyle(fontWeight: FontWeight.w700)),
+                      IconButton(
+                          tooltip: isInactive ? 'Reactivar producto' : 'Editar producto',
+                          onPressed: () => isInactive
+                              ? setActive(context, product, true)
+                              : editProduct(context, product),
+                          icon: Icon(isInactive ? Icons.undo : Icons.edit)),
+                      if (!isInactive)
+                        IconButton(
+                            tooltip: 'Desactivar producto',
+                            onPressed: () => setActive(context, product, false),
+                            icon: const Icon(Icons.visibility_off_outlined)),
+                    ]),
+                  ));
+              return ListView(padding: const EdgeInsets.all(12), children: [
+                Text('Productos activos',
+                    style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 4),
+                const Text(
+                    'Los cambios aplican a pedidos nuevos. Las órdenes anteriores conservan su precio y detalle.'),
+                const SizedBox(height: 8),
+                ...active.map((product) => item(product)),
+                if (inactive.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  Text('Productos desactivados (${inactive.length})',
+                      style: Theme.of(context).textTheme.titleLarge),
+                  ...inactive
+                      .map((product) => item(product, isInactive: true)),
+                ],
+                const SizedBox(height: 90),
+              ]);
+            }),
       );
 }
 

@@ -8,7 +8,19 @@ service cloud.firestore {
       return signedIn() && request.auth.token.email == 'alejandromartinbalcazar@gmail.com';
     }
     function isManager() {
-      return isBootstrapManager() || (signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'approved' && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'manager');
+      return isBootstrapManager() || (signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'approved' && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'manager' || ('roles' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['manager']))));
+    }
+    function isBaseProduct(productId) {
+      return productId in [
+        'tamal_de_chancho', 'tamal_de_pollo', 'tamal_xl',
+        '1_kg_de_chicharrón', '1_2_kg_de_chicharrón',
+        '1_4_kg_de_chicharrón', 'combo_cesarín', 'desayuno_maleño',
+        'combo_10_de_10', 'pan_con_chicharrón', 'pan_con_salchicha',
+        'pan_con_relleno', 'café', 'pan_2_unidades',
+        'porción_de_camote', 'sarsa_cebolla_taper_chico',
+        'sarsa_cebolla_taper_mediano', 'café_con_leche', 'infusión',
+        'jugo_natural', 'porción_de_chicharrón'
+      ];
     }
     match /orders/{orderId} {
       // Para el MVP. En producción, reemplazar por roles del documento users/{uid}
@@ -28,7 +40,18 @@ service cloud.firestore {
       allow read, write: if request.auth != null;
     }
     match /customProducts/{productId} {
-      allow read, write: if request.auth != null;
+      allow read: if signedIn();
+      // Los productos base (los que venían con la app) solo se pueden
+      // sobrescribir desde Gerencia. Mesero y Cocina mantienen la opción de
+      // registrar un producto nuevo que no esté en la lista.
+      allow create: if signedIn() && (!isBaseProduct(productId) || isManager());
+      // Solo Gerencia cambia o desactiva productos ya registrados.
+      allow update, delete: if isManager();
+    }
+    match /unmetDemand/{demandId} {
+      // Es información de planificación interna: solo Gerencia puede verla
+      // y registrar correcciones.
+      allow read, create, update, delete: if isManager();
     }
     match /appConfig/{configId} {
       allow read: if signedIn();

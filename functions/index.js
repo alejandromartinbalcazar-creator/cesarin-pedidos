@@ -28,11 +28,12 @@ exports.exportClosedOrderToSheets = onDocumentUpdated('orders/{orderId}', async 
     after.total,
     after.paymentMethod || '',
     after.notes || '',
+    item.productId || '',
   ]);
   if (rows.length) {
     await sheets.spreadsheets.values.append({
       spreadsheetId: spreadsheetId.value(),
-      range: 'Ventas!A:K',
+      range: 'Ventas!A:L',
       valueInputOption: 'USER_ENTERED',
       requestBody: { values: rows },
     });

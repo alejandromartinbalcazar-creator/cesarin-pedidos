@@ -3,12 +3,40 @@ class Product {
       {required this.name,
       required this.price,
       required this.category,
-      this.description});
+      this.description,
+      this.id,
+      this.active = true});
 
   final String name;
   final double price;
   final String category;
   final String? description;
+  final String? id;
+  final bool active;
+
+  /// Mantiene la identidad del producto aunque Gerencia cambie su nombre.
+  String get productId => id ?? productKey(name);
+}
+
+String productKey(String value) => value
+    .toLowerCase()
+    .trim()
+    .replaceAll(RegExp(r'[^a-z0-9áéíóúñü]+'), '_')
+    .replaceAll(RegExp(r'^_+|_+$'), '');
+
+/// Combina el catálogo que viene con la aplicación y los cambios guardados
+/// por Gerencia. Los productos inactivos no aparecen al tomar pedidos.
+List<Product> mergeCatalogWithOverrides(Iterable<Product> overrides) {
+  final pending = <String, Product>{
+    for (final product in overrides) product.productId: product,
+  };
+  final result = <Product>[];
+  for (final base in catalog) {
+    final product = pending.remove(base.productId) ?? base;
+    if (product.active) result.add(product);
+  }
+  result.addAll(pending.values.where((product) => product.active));
+  return result;
 }
 
 /// Calcula el precio que se muestra y guarda en una nueva orden según la
@@ -19,11 +47,11 @@ double priceForOrderLocation(Product product, String location) {
   final takeaway = normalizedLocation.contains('para llevar') ||
       normalizedLocation.contains('delivery');
   if (takeaway) {
-    switch (product.name) {
-      case 'Tamal de chancho':
-      case 'Tamal de pollo':
+    switch (product.productId) {
+      case 'tamal_de_chancho':
+      case 'tamal_de_pollo':
         return 5;
-      case 'Tamal XL':
+      case 'tamal_xl':
         return 8;
     }
   }
