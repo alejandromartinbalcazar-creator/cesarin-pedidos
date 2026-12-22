@@ -1,0 +1,36 @@
+name: Pruebas de cobro por grupos
+on:
+  push:
+    branches: ['feature/cobro-por-grupos-v0.9.11']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.8'
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Dependencias Flutter
+        run: flutter pub get
+      - name: Pruebas de importes
+        run: dart run tool/split_bill_smoke.dart
+      - name: Pruebas Flutter existentes
+        run: flutter test
+      - name: Compilación web
+        run: flutter build web --release
+      - name: Instalar herramientas del emulador
+        run: npm install --no-save --no-package-lock firebase@10.14.1 @firebase/rules-unit-testing@3.0.4 firebase-tools@13.35.1
+      - name: Pruebas de reglas y concurrencia con datos ficticios
+        run: npx firebase emulators:exec --config tool/firebase.emulator.json --project demo-cesarin-split --only firestore "node tool/firestore_split_rules_test.cjs"
