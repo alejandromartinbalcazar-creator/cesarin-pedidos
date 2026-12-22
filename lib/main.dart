@@ -3426,9 +3426,12 @@ Future<void> showOrderProductDetails(BuildContext context, Map item) async {
   var unavailable = false;
   try {
     final product = await FirebaseFirestore.instance.collection('customProducts').doc(id).get();
-    description = product.exists
-        ? product.data()?['description']?.toString().trim()
-        : base?.description?.trim();
+    if (product.exists) {
+      final data = product.data();
+      description = data?['description']?.toString().trim();
+    } else {
+      description = base?.description?.trim();
+    }
   } catch (_) {
     unavailable = true;
   }
