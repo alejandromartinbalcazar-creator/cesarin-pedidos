@@ -25,21 +25,21 @@ import 'pdf_download_stub.dart' if (dart.library.html) 'pdf_download_web.dart';
 
 final soles =
     NumberFormat.currency(locale: 'es_PE', symbol: 'S/ ', decimalDigits: 2);
-final dateTimeFormat = DateFormat('dd/MM · HH:mm', 'es_PE');
+final dateTimeFormat = DateFormat('dd/MM � HH:mm', 'es_PE');
 final appTextScale = ValueNotifier<double>(1.15);
 final profilePhotoRefresh =
     ValueNotifier<int>(DateTime.now().millisecondsSinceEpoch);
-const appVersion = 'v0.9.11 · 22 dic 2026';
-const avatarOptions = ['🧔', '👨', '👨‍🍳', '👨‍💼', '👨‍🎓', '👩', '👩‍🍳'];
+const appVersion = 'v0.9.11 � 22 dic 2026';
+const avatarOptions = ['??', '??', '?????', '?????', '?????', '??', '?????'];
 
 const versionNotes = <VersionNote>[
   VersionNote(
     version: 'v0.9.11',
     date: '22 dic 2026',
     changes: [
-      'Cobro por grupos: asigna productos individuales arrastrándolos.',
+      'Cobro por grupos: asigna productos individuales arrastr�ndolos.',
       'Los grupos pagados quedan bloqueados y la mesa se cierra al pagar todo.',
-      'Se retiró Tarjeta como opción de cobro.',
+      'Se retir� Tarjeta como opci�n de cobro.',
     ],
   ),
   VersionNote(
@@ -54,23 +54,23 @@ const versionNotes = <VersionNote>[
     version: 'v0.9.9',
     date: '08 ago 2026',
     changes: [
-      'Gerencia ahora se organiza por Operación, Administración y Análisis.',
-      'Se agregó el registro exclusivo de demanda no atendida para planificar mejor la producción.',
+      'Gerencia ahora se organiza por Operaci�n, Administraci�n y An�lisis.',
+      'Se agreg� el registro exclusivo de demanda no atendida para planificar mejor la producci�n.',
     ],
   ),
   VersionNote(
     version: 'v0.9.8',
     date: '07 ago 2026',
     changes: [
-      'Gerencia puede modificar precios, nombres, categorías y descripciones del catálogo.',
-      'Los productos se desactivan sin borrar las ventas ni las métricas históricas.',
+      'Gerencia puede modificar precios, nombres, categor�as y descripciones del cat�logo.',
+      'Los productos se desactivan sin borrar las ventas ni las m�tricas hist�ricas.',
     ],
   ),
   VersionNote(
     version: 'v0.9.7',
     date: '29 jul 2026',
     changes: [
-      'Se agregó historial de correcciones: quién editó, cuándo y qué productos cambió.',
+      'Se agreg� historial de correcciones: qui�n edit�, cu�ndo y qu� productos cambi�.',
       'Gerencia ahora revisa el detalle completo y confirma antes de eliminar un pedido.',
     ],
   ),
@@ -80,21 +80,21 @@ const versionNotes = <VersionNote>[
     changes: [
       'El cobro en efectivo registra monto recibido y vuelto entregado.',
       'El detalle conserva el registro de un cobro previo si Gerencia reabre el pedido.',
-      'El acceso directo de la app se identifica como App Cesarín.',
+      'El acceso directo de la app se identifica como App Cesar�n.',
     ],
   ),
   VersionNote(
     version: 'v0.9.5',
     date: '28 jul 2026',
     changes: [
-      'El mapa de calor muestra días sin ventas en blanco y permite cambiar de año.',
+      'El mapa de calor muestra d�as sin ventas en blanco y permite cambiar de a�o.',
     ],
   ),
   VersionNote(
     version: 'v0.9.4',
     date: '28 jul 2026',
     changes: [
-      'Se mejoraron los íconos visuales de las categorías de productos.',
+      'Se mejoraron los �conos visuales de las categor�as de productos.',
     ],
   ),
   VersionNote(
@@ -102,29 +102,29 @@ const versionNotes = <VersionNote>[
     date: '28 jul 2026',
     changes: [
       'Los tamales de chancho y pollo pasaron a costar S/ 6.00.',
-      'Cocina recibió mejoras para las alertas de nuevos pedidos.',
+      'Cocina recibi� mejoras para las alertas de nuevos pedidos.',
     ],
   ),
   VersionNote(
     version: 'v0.9.2',
     date: '27 jul 2026',
     changes: [
-      'El botón Atrás de Android vuelve a categorías sin perder el pedido en curso.',
+      'El bot�n Atr�s de Android vuelve a categor�as sin perder el pedido en curso.',
     ],
   ),
   VersionNote(
     version: 'v0.9.1',
     date: '27 jul 2026',
     changes: [
-      'El menú de productos se organizó en categorías visuales y búsqueda inteligente.',
+      'El men� de productos se organiz� en categor�as visuales y b�squeda inteligente.',
     ],
   ),
   VersionNote(
     version: 'v0.9.0',
     date: '27 jul 2026',
     changes: [
-      'Se agregó Porción de chicharrón y filtros para ordenar los pedidos.',
-      'Se mejoró el acceso directo a las vistas según los roles del usuario.',
+      'Se agreg� Porci�n de chicharr�n y filtros para ordenar los pedidos.',
+      'Se mejor� el acceso directo a las vistas seg�n los roles del usuario.',
     ],
   ),
 ];
@@ -147,7 +147,7 @@ Future<void> main() async {
           child: Padding(
               padding: const EdgeInsets.all(24),
               child: Text(
-                  'Ocurrió un error.\n${details.exceptionAsString()}\n$appVersion',
+                  'Ocurri� un error.\n${details.exceptionAsString()}\n$appVersion',
                   textAlign: TextAlign.center))));
   runApp(const CesarinApp());
 }
@@ -230,10 +230,10 @@ void showVersionHistory(BuildContext context) {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Conoce las mejoras que se han incorporado a App Cesarín.'),
+                    const Text('Conoce las mejoras que se han incorporado a App Cesar�n.'),
                     const SizedBox(height: 12),
                     for (final note in versionNotes) ...[
-                      Text('${note.version} · ${note.date}',
+                      Text('${note.version} � ${note.date}',
                           style: Theme.of(context)
                               .textTheme
                               .titleMedium
@@ -321,13 +321,13 @@ class _VersionMonitorState extends State<VersionMonitor> {
         context: context,
         barrierDismissible: false,
         builder: (dialog) => AlertDialog(
-                title: const Text('Hay una nueva versión disponible'),
+                title: const Text('Hay una nueva versi�n disponible'),
                 content: Text(
-                    'Estás usando $appVersion. La versión $remote ya está lista.'),
+                    'Est�s usando $appVersion. La versi�n $remote ya est� lista.'),
                 actions: [
                   TextButton(
                       onPressed: () => Navigator.pop(dialog, false),
-                      child: const Text('Más tarde')),
+                      child: const Text('M�s tarde')),
                   FilledButton(
                       onPressed: () => Navigator.pop(dialog, true),
                       child: const Text('Actualizar'))
@@ -383,14 +383,14 @@ class AppUser {
       activeRole: value,
       photoUrl: photoUrl,
       defaultRole: defaultRole);
-  String get avatar => '👤';
+  String get avatar => '??';
 }
 
 class CesarinApp extends StatelessWidget {
   const CesarinApp({super.key});
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'Cesarín Pedidos',
+        title: 'Cesar�n Pedidos',
         debugShowCheckedModeBanner: false,
         locale: const Locale('es', 'PE'),
         supportedLocales: const [Locale('es', 'PE'), Locale('es')],
@@ -490,7 +490,7 @@ class _GoogleProfileSyncState extends State<GoogleProfileSync> {
     try {
       await syncGoogleProfile(widget.account);
     } catch (_) {
-      // La sesión sigue siendo utilizable si Google no responde temporalmente.
+      // La sesi�n sigue siendo utilizable si Google no responde temporalmente.
     }
   }
 
@@ -508,7 +508,7 @@ class _GoogleSignInScreenState extends State<GoogleSignInScreen> {
     catch (e) { if (mounted) snack(context, 'No se pudo ingresar con Google: $e'); }
     finally { if (mounted) setState(() => loading = false); }
   }
-  @override Widget build(BuildContext context) => Scaffold(body: Padding(padding: const EdgeInsets.all(24), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [const Spacer(), const Icon(Icons.restaurant, size: 78), const SizedBox(height: 16), Text('Cesarín Pedidos', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium), const SizedBox(height: 8), const Text('Ingresa con tu cuenta de Google para registrar tu identidad y foto.', textAlign: TextAlign.center), const SizedBox(height: 28), FilledButton.icon(onPressed: loading ? null : signIn, icon: const Icon(Icons.login), label: Text(loading ? 'Ingresando...' : 'Ingresar con Google')), const Spacer(), const Text(appVersion, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54))])) ;
+  @override Widget build(BuildContext context) => Scaffold(body: Padding(padding: const EdgeInsets.all(24), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [const Spacer(), const Icon(Icons.restaurant, size: 78), const SizedBox(height: 16), Text('Cesar�n Pedidos', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium), const SizedBox(height: 8), const Text('Ingresa con tu cuenta de Google para registrar tu identidad y foto.', textAlign: TextAlign.center), const SizedBox(height: 28), FilledButton.icon(onPressed: loading ? null : signIn, icon: const Icon(Icons.login), label: Text(loading ? 'Ingresando...' : 'Ingresar con Google')), const Spacer(), const Text(appVersion, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54))])) ;
 }
 
 class RoleRequestScreen extends StatefulWidget { const RoleRequestScreen({super.key, required this.account}); final User account; @override State<RoleRequestScreen> createState() => _RoleRequestScreenState(); }
@@ -522,10 +522,10 @@ class _RoleRequestScreenState extends State<RoleRequestScreen> {
     catch (e) { if (mounted) snack(context, 'No se pudo enviar la solicitud: $e'); }
     finally { if (mounted) setState(() => saving = false); }
   }
-  @override Widget build(BuildContext context) { final manager = widget.account.email?.toLowerCase() == bootstrapManagerEmail; return Scaffold(appBar: AppBar(actions: [IconButton(onPressed: () => FirebaseAuth.instance.signOut(), icon: const Icon(Icons.logout))]), body: Padding(padding: const EdgeInsets.all(24), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [const Spacer(), ProfileAvatar(photoUrl: widget.account.photoURL, radius: 38), const SizedBox(height: 14), Text('Hola, ${widget.account.displayName ?? 'usuario'}', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall), const SizedBox(height: 10), Text(manager ? 'Esta cuenta será configurada como Gerencia inicial.' : 'Solicita el rol con el que trabajarás. Gerencia deberá aprobarlo antes de ingresar.', textAlign: TextAlign.center), if (!manager) ...[const SizedBox(height: 20), SegmentedButton<String>(segments: const [ButtonSegment(value: 'waiter', label: Text('Mesero')), ButtonSegment(value: 'kitchen', label: Text('Cocina')), ButtonSegment(value: 'manager', label: Text('Gerencia'))], selected: {role}, onSelectionChanged: (v) => setState(() => role = v.first))], const SizedBox(height: 22), FilledButton(onPressed: saving ? null : requestAccess, child: Text(saving ? 'Enviando...' : manager ? 'Configurar Gerencia' : 'Solicitar aprobación')), const Spacer()])); }
+  @override Widget build(BuildContext context) { final manager = widget.account.email?.toLowerCase() == bootstrapManagerEmail; return Scaffold(appBar: AppBar(actions: [IconButton(onPressed: () => FirebaseAuth.instance.signOut(), icon: const Icon(Icons.logout))]), body: Padding(padding: const EdgeInsets.all(24), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [const Spacer(), ProfileAvatar(photoUrl: widget.account.photoURL, radius: 38), const SizedBox(height: 14), Text('Hola, ${widget.account.displayName ?? 'usuario'}', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall), const SizedBox(height: 10), Text(manager ? 'Esta cuenta ser� configurada como Gerencia inicial.' : 'Solicita el rol con el que trabajar�s. Gerencia deber� aprobarlo antes de ingresar.', textAlign: TextAlign.center), if (!manager) ...[const SizedBox(height: 20), SegmentedButton<String>(segments: const [ButtonSegment(value: 'waiter', label: Text('Mesero')), ButtonSegment(value: 'kitchen', label: Text('Cocina')), ButtonSegment(value: 'manager', label: Text('Gerencia'))], selected: {role}, onSelectionChanged: (v) => setState(() => role = v.first))], const SizedBox(height: 22), FilledButton(onPressed: saving ? null : requestAccess, child: Text(saving ? 'Enviando...' : manager ? 'Configurar Gerencia' : 'Solicitar aprobaci�n')), const Spacer()])); }
 }
 
-class PendingScreen extends StatelessWidget { const PendingScreen({super.key, required this.data}); final Map<String, dynamic> data; @override Widget build(BuildContext context) => Scaffold(appBar: AppBar(), body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [ProfileAvatar(photoUrl: data['photoUrl']?.toString(), radius: 38), const SizedBox(height: 16), Text('Solicitud enviada', style: Theme.of(context).textTheme.headlineSmall), const SizedBox(height: 8), Text('Tu solicitud para ${roleLabel(data['requestedRole'])} está pendiente de aprobación por Gerencia.', textAlign: TextAlign.center), const SizedBox(height: 18), const CircularProgressIndicator()]))) ; }
+class PendingScreen extends StatelessWidget { const PendingScreen({super.key, required this.data}); final Map<String, dynamic> data; @override Widget build(BuildContext context) => Scaffold(appBar: AppBar(), body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [ProfileAvatar(photoUrl: data['photoUrl']?.toString(), radius: 38), const SizedBox(height: 16), Text('Solicitud enviada', style: Theme.of(context).textTheme.headlineSmall), const SizedBox(height: 8), Text('Tu solicitud para ${roleLabel(data['requestedRole'])} est� pendiente de aprobaci�n por Gerencia.', textAlign: TextAlign.center), const SizedBox(height: 18), const CircularProgressIndicator()]))) ; }
 class ProfileAvatar extends StatelessWidget { const ProfileAvatar({super.key, this.photoUrl, this.radius = 16}); final String? photoUrl; final double radius; @override Widget build(BuildContext context) => CircleAvatar(radius: radius, backgroundImage: photoUrl != null && photoUrl!.isNotEmpty ? NetworkImage(photoUrl!) : null, child: photoUrl == null || photoUrl!.isEmpty ? Icon(Icons.person, size: radius) : null); }
 class UserTitle extends StatelessWidget { const UserTitle({super.key, required this.user, required this.label}); final AppUser user; final String label; @override Widget build(BuildContext context) => Row(children: [ProfileAvatar(photoUrl: user.photoUrl, radius: 15), const SizedBox(width: 8), Expanded(child: Text('$label: ${user.name}', overflow: TextOverflow.ellipsis))]); }
 String roleLabel(dynamic role) => switch (role) { 'kitchen' => 'Cocina', 'manager' => 'Gerencia', _ => 'Mesero' };
@@ -542,15 +542,15 @@ class _AccessScreenState extends State<AccessScreen> {
     if (!mounted) return; setState(() => entering = false); final user = AppUser(uid: 'legacy', name: value, role: role);
     Navigator.push(context, MaterialPageRoute(builder: (_) => role == 'waiter' ? WaiterHome(user: user) : role == 'kitchen' ? KitchenHome(user: user) : ManagerHome(user: user)));
   }
-  @override Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('Cesarín Pedidos')), body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+  @override Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('Cesar�n Pedidos')), body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
     stream: FirebaseFirestore.instance.collection('staffNames').orderBy('name').snapshots(),
     builder: (context, snapshot) { final people = snapshot.data?.docs.map((d) => d.data()).toList() ?? []; return Padding(padding: const EdgeInsets.all(24), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const Spacer(), const Icon(Icons.restaurant, size: 70), const SizedBox(height: 18), Text('¿Quién está ingresando?', style: Theme.of(context).textTheme.headlineSmall, textAlign: TextAlign.center), const SizedBox(height: 16),
-      DropdownButtonFormField<String>(hint: const Text('Elegir persona registrada'), items: people.map((p) => DropdownMenuItem(value: p['name'].toString(), child: Text('${p['avatar'] ?? '👤'}  ${p['name']}'))).toList(), onChanged: (value) { final person = people.firstWhere((p) => p['name'] == value); setState(() { name.text = value ?? ''; avatar = (person['avatar'] ?? avatarOptions.first).toString(); }); }),
+      const Spacer(), const Icon(Icons.restaurant, size: 70), const SizedBox(height: 18), Text('�Qui�n est� ingresando?', style: Theme.of(context).textTheme.headlineSmall, textAlign: TextAlign.center), const SizedBox(height: 16),
+      DropdownButtonFormField<String>(hint: const Text('Elegir persona registrada'), items: people.map((p) => DropdownMenuItem(value: p['name'].toString(), child: Text('${p['avatar'] ?? '??'}  ${p['name']}'))).toList(), onChanged: (value) { final person = people.firstWhere((p) => p['name'] == value); setState(() { name.text = value ?? ''; avatar = (person['avatar'] ?? avatarOptions.first).toString(); }); }),
       const SizedBox(height: 10), TextField(controller: name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'O escribe un nombre nuevo')),
       const SizedBox(height: 12), Text('Elige un avatar', style: Theme.of(context).textTheme.labelLarge), Wrap(spacing: 7, runSpacing: 7, children: avatarOptions.map((item) => ChoiceChip(label: Text(item, style: const TextStyle(fontSize: 22)), selected: avatar == item, onSelected: (_) => setState(() => avatar = item))).toList()),
       const SizedBox(height: 14), SegmentedButton<String>(segments: const [ButtonSegment(value: 'waiter', label: Text('Mesero')), ButtonSegment(value: 'kitchen', label: Text('Cocina')), ButtonSegment(value: 'manager', label: Text('Gerencia'))], selected: {role}, onSelectionChanged: (v) => setState(() => role = v.first)),
-      const SizedBox(height: 14), FilledButton(onPressed: entering ? null : enter, child: Text(entering ? 'Ingresando...' : 'Ingresar')), const Spacer(), const Text('Cesarín Pedidos · $appVersion', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)),
+      const SizedBox(height: 14), FilledButton(onPressed: entering ? null : enter, child: Text(entering ? 'Ingresando...' : 'Ingresar')), const Spacer(), const Text('Cesar�n Pedidos � $appVersion', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black54)),
     ]));
     },
   ));
@@ -606,7 +606,7 @@ class _GoogleSignInScreenState extends State<GoogleSignInScreen> {
                     ),
                     const SizedBox(height: CesarinSpacing.lg),
                     Text(
-                      'Cesarín Pedidos',
+                      'Cesar�n Pedidos',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.headlineMedium,
                     ),
@@ -699,8 +699,8 @@ class _RoleRequestScreenState extends State<RoleRequestScreen> {
           const SizedBox(height: 10),
           Text(
               manager
-                  ? 'Esta cuenta será configurada como Gerencia inicial.'
-                  : 'Solicita el rol con el que trabajarás. Gerencia deberá aprobarlo antes de ingresar.',
+                  ? 'Esta cuenta ser� configurada como Gerencia inicial.'
+                  : 'Solicita el rol con el que trabajar�s. Gerencia deber� aprobarlo antes de ingresar.',
               textAlign: TextAlign.center),
           if (!manager) ...[
             const SizedBox(height: 20),
@@ -719,7 +719,7 @@ class _RoleRequestScreenState extends State<RoleRequestScreen> {
                   ? 'Enviando...'
                   : manager
                       ? 'Configurar Gerencia'
-                      : 'Solicitar aprobación')),
+                      : 'Solicitar aprobaci�n')),
           const Spacer(),
         ]),
       ),
@@ -748,7 +748,7 @@ class PendingScreen extends StatelessWidget {
                       style: Theme.of(context).textTheme.headlineSmall),
                   const SizedBox(height: 8),
                   Text(
-                      'Tu solicitud para ${roleLabel(data['requestedRole'])} está pendiente de aprobación por Gerencia.',
+                      'Tu solicitud para ${roleLabel(data['requestedRole'])} est� pendiente de aprobaci�n por Gerencia.',
                       textAlign: TextAlign.center),
                   const SizedBox(height: 18),
                   const CircularProgressIndicator(),
@@ -894,7 +894,7 @@ class _RoleHubState extends State<RoleHub> {
         RoleCard(
           icon: Icons.insights,
           title: 'Gerencia',
-          subtitle: 'Ventas, análisis y accesos',
+          subtitle: 'Ventas, an�lisis y accesos',
           onTap: () => Navigator.push(
             context,
             MaterialPageRoute(
@@ -909,8 +909,8 @@ class _RoleHubState extends State<RoleHub> {
         final leave = await showDialog<bool>(
           context: context,
           builder: (dialog) => AlertDialog(
-            title: const Text('¿Salir de Cesarín Pedidos?'),
-            content: const Text('¿Estás seguro de que deseas salir?'),
+            title: const Text('�Salir de Cesar�n Pedidos?'),
+            content: const Text('�Est�s seguro de que deseas salir?'),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialog, false),
@@ -929,7 +929,7 @@ class _RoleHubState extends State<RoleHub> {
         appBar: AppBar(
           leadingWidth: 60,
           leading: ProfileMenuButton(user: user),
-          title: const Text('Cesarín'),
+          title: const Text('Cesar�n'),
           actions: [
             TextSizeButton(user: user),
             ScheduledOrdersBell(user: user),
@@ -981,7 +981,7 @@ class _RoleHubState extends State<RoleHub> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '¿Qué deseas hacer?',
+                                  '�Qu� deseas hacer?',
                                   style: Theme.of(context).textTheme.titleLarge,
                                 ),
                                 const SizedBox(height: CesarinSpacing.xxs),
@@ -1080,8 +1080,8 @@ class _RoleHubState extends State<RoleHub> {
                                         snack(
                                             context,
                                             value == null || value.isEmpty
-                                                ? 'Al iniciar podrás elegir una vista.'
-                                                : 'Al iniciar abrirás ${roleLabel(value)}.');
+                                                ? 'Al iniciar podr�s elegir una vista.'
+                                                : 'Al iniciar abrir�s ${roleLabel(value)}.');
                                     } catch (error) {
                                       if (context.mounted)
                                         snack(context,
@@ -1202,7 +1202,7 @@ class _ProfileMenuButtonState extends State<ProfileMenuButton> {
     setState(() => refreshing = true);
     try {
       final account = FirebaseAuth.instance.currentUser;
-      if (account == null) throw StateError('No hay una sesión activa.');
+      if (account == null) throw StateError('No hay una sesi�n activa.');
       final credential =
           await account.reauthenticateWithPopup(GoogleAuthProvider());
       final provider = credential.additionalUserInfo?.profile;
@@ -1261,7 +1261,7 @@ class _ProfileMenuButtonState extends State<ProfileMenuButton> {
             child: ListTile(
               contentPadding: EdgeInsets.zero,
               leading: Icon(Icons.logout),
-              title: Text('Cerrar sesión'),
+              title: Text('Cerrar sesi�n'),
             ),
           ),
         ],
@@ -1280,7 +1280,7 @@ class TextSizeButton extends StatelessWidget {
         snack(
             context,
             mode == 'normal'
-                ? 'Texto en tamaño normal.'
+                ? 'Texto en tama�o normal.'
                 : 'Texto grande activado.');
     } catch (error) {
       if (context.mounted)
@@ -1290,7 +1290,7 @@ class TextSizeButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PopupMenuButton<String>(
-        tooltip: 'Tamaño del texto',
+        tooltip: 'Tama�o del texto',
         icon: const Icon(Icons.text_fields),
         onSelected: (mode) => changeMode(context, mode),
         itemBuilder: (_) => const [
@@ -1384,7 +1384,7 @@ class ScheduledOrdersBell extends StatelessWidget {
                                 ? name
                                 : orderLocation(data)),
                             subtitle: Text(
-                                '${orderLocation(data)} · ${when == null ? 'Sin fecha' : DateFormat('EEE dd/MM · HH:mm', 'es_PE').format(when)}'),
+                                '${orderLocation(data)} � ${when == null ? 'Sin fecha' : DateFormat('EEE dd/MM � HH:mm', 'es_PE').format(when)}'),
                             trailing: Text(soles.format(
                                 ((data['total'] as num?) ?? 0).toDouble())),
                             onTap: () {
@@ -1533,11 +1533,11 @@ class _KitchenHomeState extends State<KitchenHome> {
 enum OrderListFilter { newest, oldest, tableNumber, createdByMe, chargedByMe }
 
 String orderFilterLabel(OrderListFilter filter) => switch (filter) {
-      OrderListFilter.newest => 'Más recientes',
-      OrderListFilter.oldest => 'Más antiguas',
-      OrderListFilter.tableNumber => 'Número de mesa',
-      OrderListFilter.createdByMe => 'Creadas por mí',
-      OrderListFilter.chargedByMe => 'Cobradas por mí',
+      OrderListFilter.newest => 'M�s recientes',
+      OrderListFilter.oldest => 'M�s antiguas',
+      OrderListFilter.tableNumber => 'N�mero de mesa',
+      OrderListFilter.createdByMe => 'Creadas por m�',
+      OrderListFilter.chargedByMe => 'Cobradas por m�',
     };
 
 class OrderFilterMenu extends StatelessWidget {
@@ -1640,7 +1640,7 @@ class OrdersByDay extends StatelessWidget {
             const Padding(
                 padding: EdgeInsets.all(24),
                 child: Center(
-                    child: Text('No hay pedidos abiertos para este día.'))),
+                    child: Text('No hay pedidos abiertos para este d�a.'))),
           ...open.map(
               (doc) => ImprovedOrderCard(doc: doc, user: user, mode: mode)),
           ClosedOrdersSection(orders: closed, user: user)
@@ -1679,10 +1679,10 @@ class FilteredOrdersByDay extends StatelessWidget {
               .where((doc) => doc.data()['status'] == 'closed')
               .toList();
           final emptyMessage = filter == OrderListFilter.createdByMe
-              ? 'No creaste pedidos para este día.'
+              ? 'No creaste pedidos para este d�a.'
               : filter == OrderListFilter.chargedByMe
-                  ? 'No cobraste pedidos para este día.'
-                  : 'No hay pedidos abiertos para este día.';
+                  ? 'No cobraste pedidos para este d�a.'
+                  : 'No hay pedidos abiertos para este d�a.';
           return ListView(
             padding: const EdgeInsets.only(bottom: 86),
             children: [
@@ -1722,7 +1722,7 @@ class DayNavigator extends StatelessWidget {
     final label = sameDay(day, today)
         ? 'Hoy'
         : sameDay(day, tomorrow)
-            ? 'Mañana'
+            ? 'Ma�ana'
             : sameDay(day, today.subtract(const Duration(days: 1)))
                 ? 'Ayer'
                 : DateFormat('EEEE d MMM', 'es_PE').format(day);
@@ -1749,8 +1749,8 @@ class DayNavigator extends StatelessWidget {
 class OrderCard extends StatelessWidget {
   const OrderCard({super.key, required this.doc, required this.user, required this.mode}); final QueryDocumentSnapshot<Map<String, dynamic>> doc; final AppUser user; final OrderMode mode;
   @override Widget build(BuildContext context) { final data = doc.data(); final items = data['items'] as List? ?? []; return Card(child: Padding(padding: const EdgeInsets.all(10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    ListTile(contentPadding: EdgeInsets.zero, leading: const CircleAvatar(child: Icon(Icons.table_restaurant)), title: Text('${orderLocation(data)} · ${soles.format((data['total'] as num? ?? 0).toDouble())}'), subtitle: Text('Creó: ${creator(data)} · ${formatTimestamp(data['createdAt'])}'), trailing: mode == OrderMode.waiter ? const Icon(Icons.edit) : null, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => mode == OrderMode.waiter ? OrderEditor(user: user, orderId: doc.id, initial: data) : OrderDetail(doc: doc, user: user)))),
-    if (mode == OrderMode.kitchen) ...items.map((i) => Text('${i['quantity']} × ${i['name']}', style: Theme.of(context).textTheme.titleMedium)),
+    ListTile(contentPadding: EdgeInsets.zero, leading: const CircleAvatar(child: Icon(Icons.table_restaurant)), title: Text('${orderLocation(data)} � ${soles.format((data['total'] as num? ?? 0).toDouble())}'), subtitle: Text('Cre�: ${creator(data)} � ${formatTimestamp(data['createdAt'])}'), trailing: mode == OrderMode.waiter ? const Icon(Icons.edit) : null, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => mode == OrderMode.waiter ? OrderEditor(user: user, orderId: doc.id, initial: data) : OrderDetail(doc: doc, user: user)))),
+    if (mode == OrderMode.kitchen) ...items.map((i) => Text('${i['quantity']} � ${i['name']}', style: Theme.of(context).textTheme.titleMedium)),
     OrderControls(id: doc.id, data: data, user: user),
   ]))); }
 }
@@ -1778,10 +1778,10 @@ class OrderCard extends StatelessWidget {
                         ? Icons.table_restaurant
                         : Icons.schedule)),
                 title: Text(
-                    '${orderLocation(data)} · ${soles.format((data['total'] as num? ?? 0).toDouble())}'),
+                    '${orderLocation(data)} � ${soles.format((data['total'] as num? ?? 0).toDouble())}'),
                 subtitle: Text(scheduledDate(data) == null
-                    ? 'Creó: ${creator(data)} · ${formatTimestamp(data['createdAt'])}'
-                    : 'Programado: ${DateFormat('dd/MM · HH:mm', 'es_PE').format(scheduledDate(data)!)}'),
+                    ? 'Cre�: ${creator(data)} � ${formatTimestamp(data['createdAt'])}'
+                    : 'Programado: ${DateFormat('dd/MM � HH:mm', 'es_PE').format(scheduledDate(data)!)}'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.push(
                     context,
@@ -1802,7 +1802,7 @@ class OrderCard extends StatelessWidget {
                                         Theme.of(context).textTheme.bodyMedium))
                         ])),
               if (mode == OrderMode.kitchen)
-                ...items.map((i) => Text('${i['quantity']} × ${i['name']}',
+                ...items.map((i) => Text('${i['quantity']} � ${i['name']}',
                     style: Theme.of(context).textTheme.titleMedium)),
               OrderControls(id: doc.id, data: data, user: user),
             ])));
@@ -1841,11 +1841,11 @@ class ImprovedOrderCard extends StatelessWidget {
             title: Text.rich(
               TextSpan(children: [
                 TextSpan(text: orderLocation(data), style: const TextStyle(fontWeight: FontWeight.w800)),
-                TextSpan(text: ' · $total', style: const TextStyle(fontWeight: FontWeight.w600)),
+                TextSpan(text: ' � $total', style: const TextStyle(fontWeight: FontWeight.w600)),
               ]),
               style: Theme.of(context).textTheme.titleLarge,
             ),
-            subtitle: Text(scheduledDate(data) == null ? 'Creó: ${creator(data)} · ${formatTimestamp(data['createdAt'])}' : 'Programado: ${DateFormat('dd/MM · HH:mm', 'es_PE').format(scheduledDate(data)!)}'),
+            subtitle: Text(scheduledDate(data) == null ? 'Cre�: ${creator(data)} � ${formatTimestamp(data['createdAt'])}' : 'Programado: ${DateFormat('dd/MM � HH:mm', 'es_PE').format(scheduledDate(data)!)}'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OrderDetail(doc: doc, user: user))),
           ),
@@ -1856,7 +1856,7 @@ class ImprovedOrderCard extends StatelessWidget {
               decoration: BoxDecoration(color: CesarinColors.peach.withValues(alpha: 0.58), borderRadius: BorderRadius.circular(CesarinRadius.small)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [for (final line in orderSummaryLines(data)) Padding(padding: const EdgeInsets.only(top: 3), child: Text(line, style: Theme.of(context).textTheme.bodyLarge))]),
             ),
-          if (mode == OrderMode.kitchen) ...items.map((item) => Padding(padding: const EdgeInsets.only(bottom: 3), child: Text('${item['quantity']} × ${item['name']}', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)))),
+          if (mode == OrderMode.kitchen) ...items.map((item) => Padding(padding: const EdgeInsets.only(bottom: 3), child: Text('${item['quantity']} � ${item['name']}', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)))),
           OrderControls(id: doc.id, data: data, user: user),
         ]),
       ),
@@ -1866,7 +1866,7 @@ class ImprovedOrderCard extends StatelessWidget {
 
 class ClosedOrdersSection extends StatelessWidget {
   const ClosedOrdersSection({super.key, required this.orders, required this.user}); final List<QueryDocumentSnapshot<Map<String, dynamic>>> orders; final AppUser user;
-  @override Widget build(BuildContext context) => Card(color: Colors.grey.shade100, child: ExpansionTile(title: Text('Pedidos cerrados (${orders.length})', style: TextStyle(color: Colors.grey.shade700)), children: orders.isEmpty ? const [Padding(padding: EdgeInsets.all(14), child: Text('No hay pedidos cerrados.'))] : orders.map((doc) { final data = doc.data(); return ListTile(leading: Icon(Icons.check_circle_outline, color: Colors.grey.shade600), title: Text('${orderLocation(data)} · ${soles.format((data['total'] as num).toDouble())}', style: TextStyle(color: Colors.grey.shade700)), subtitle: Text('Cobró: ${collector(data)} · ${formatTimestamp(data['closedAt'])}'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OrderDetail(doc: doc, user: user)))); }).toList()));
+  @override Widget build(BuildContext context) => Card(color: Colors.grey.shade100, child: ExpansionTile(title: Text('Pedidos cerrados (${orders.length})', style: TextStyle(color: Colors.grey.shade700)), children: orders.isEmpty ? const [Padding(padding: EdgeInsets.all(14), child: Text('No hay pedidos cerrados.'))] : orders.map((doc) { final data = doc.data(); return ListTile(leading: Icon(Icons.check_circle_outline, color: Colors.grey.shade600), title: Text('${orderLocation(data)} � ${soles.format((data['total'] as num).toDouble())}', style: TextStyle(color: Colors.grey.shade700)), subtitle: Text('Cobr�: ${collector(data)} � ${formatTimestamp(data['closedAt'])}'), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OrderDetail(doc: doc, user: user)))); }).toList()));
 }
 
 */
@@ -1895,11 +1895,11 @@ class ClosedOrdersSection extends StatelessWidget {
                     leading: Icon(Icons.check_circle_outline,
                         color: Colors.grey.shade600),
                     title: Text(
-                        '${orderLocation(data)} · ${soles.format((data['total'] as num).toDouble())}',
+                        '${orderLocation(data)} � ${soles.format((data['total'] as num).toDouble())}',
                         style: TextStyle(color: Colors.grey.shade700)),
                     subtitle: Text(manager
-                        ? 'Toca para editar o borrar · Cobró: ${collector(data)}'
-                        : 'Cobró: ${collector(data)} · ${formatTimestamp(data['closedAt'])}'),
+                        ? 'Toca para editar o borrar � Cobr�: ${collector(data)}'
+                        : 'Cobr�: ${collector(data)} � ${formatTimestamp(data['closedAt'])}'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.push(
                         context,
@@ -1948,13 +1948,13 @@ class ImprovedOrderCard extends StatelessWidget {
                       text: orderLocation(data),
                       style: const TextStyle(fontWeight: FontWeight.w800)),
                   TextSpan(
-                      text: ' · $total',
+                      text: ' � $total',
                       style: const TextStyle(fontWeight: FontWeight.w600))
                 ]),
                 style: Theme.of(context).textTheme.titleLarge),
             subtitle: Text(scheduledDate(data) == null
-                ? 'Creó: ${creator(data)} · ${formatTimestamp(data['createdAt'])}'
-                : 'Programado: ${DateFormat('dd/MM · HH:mm', 'es_PE').format(scheduledDate(data)!)}'),
+                ? 'Cre�: ${creator(data)} � ${formatTimestamp(data['createdAt'])}'
+                : 'Programado: ${DateFormat('dd/MM � HH:mm', 'es_PE').format(scheduledDate(data)!)}'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.push(
                 context,
@@ -1980,7 +1980,7 @@ class ImprovedOrderCard extends StatelessWidget {
           if (mode == OrderMode.kitchen)
             ...items.map((item) => Padding(
                 padding: const EdgeInsets.only(bottom: 3),
-                child: Text('${item['quantity']} × ${item['name']}',
+                child: Text('${item['quantity']} � ${item['name']}',
                     style: Theme.of(context)
                         .textTheme
                         .titleLarge
@@ -2006,14 +2006,14 @@ class OrderStart extends StatelessWidget {
       final name = TextEditingController();
       final address = TextEditingController();
       final reference = TextEditingController();
-      final accepted = await showDialog<bool>(context: context, builder: (dialog) => AlertDialog(title: Text(location), content: Column(mainAxisSize: MainAxisSize.min, children: [TextField(controller: name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Nombre (opcional)')), const SizedBox(height: 10), TextField(controller: address, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Dirección (opcional)')), const SizedBox(height: 10), TextField(controller: reference, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Referencia (opcional)', hintText: 'Ej.: puerta verde, frente al parque'))]), actions: [TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancelar')), FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Continuar'))]));
+      final accepted = await showDialog<bool>(context: context, builder: (dialog) => AlertDialog(title: Text(location), content: Column(mainAxisSize: MainAxisSize.min, children: [TextField(controller: name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Nombre (opcional)')), const SizedBox(height: 10), TextField(controller: address, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Direcci�n (opcional)')), const SizedBox(height: 10), TextField(controller: reference, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Referencia (opcional)', hintText: 'Ej.: puerta verde, frente al parque'))]), actions: [TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancelar')), FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Continuar'))]));
       if (accepted != true) { name.dispose(); address.dispose(); reference.dispose(); return; }
       customerName = name.text.trim(); customerAddress = address.text.trim(); customerReference = reference.text.trim(); name.dispose(); address.dispose(); reference.dispose();
     }
     if (!context.mounted) return;
     Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => OrderEditor(user: user, initialLocation: location, customerName: customerName, customerAddress: customerAddress)));
   }
-  @override Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('¿Dónde es el pedido?')), body: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Text('Primero selecciona la mesa o tipo de atención', style: Theme.of(context).textTheme.titleLarge), const SizedBox(height: 16), Expanded(child: GridView.count(crossAxisCount: 2, mainAxisSpacing: 12, crossAxisSpacing: 12, children: [for (var table = 1; table <= 8; table++) FilledButton.tonalIcon(onPressed: () => choose(context, 'Mesa $table'), icon: const Icon(Icons.table_restaurant, size: 30), label: Text('Mesa $table')), FilledButton.tonalIcon(onPressed: () => choose(context, 'Para llevar', needsContact: true), icon: const Icon(Icons.shopping_bag, size: 30), label: const Text('Para llevar')), FilledButton.tonalIcon(onPressed: () => choose(context, 'Delivery', needsContact: true), icon: const Icon(Icons.delivery_dining, size: 30), label: const Text('Delivery'))]))]));
+  @override Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('�D�nde es el pedido?')), body: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Text('Primero selecciona la mesa o tipo de atenci�n', style: Theme.of(context).textTheme.titleLarge), const SizedBox(height: 16), Expanded(child: GridView.count(crossAxisCount: 2, mainAxisSpacing: 12, crossAxisSpacing: 12, children: [for (var table = 1; table <= 8; table++) FilledButton.tonalIcon(onPressed: () => choose(context, 'Mesa $table'), icon: const Icon(Icons.table_restaurant, size: 30), label: Text('Mesa $table')), FilledButton.tonalIcon(onPressed: () => choose(context, 'Para llevar', needsContact: true), icon: const Icon(Icons.shopping_bag, size: 30), label: const Text('Para llevar')), FilledButton.tonalIcon(onPressed: () => choose(context, 'Delivery', needsContact: true), icon: const Icon(Icons.delivery_dining, size: 30), label: const Text('Delivery'))]))]));
 }
 
 */
@@ -2035,7 +2035,7 @@ class OrderStart extends StatelessWidget {
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             TextField(controller: name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Nombre (opcional)')),
             const SizedBox(height: 10),
-            TextField(controller: address, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Dirección (opcional)')),
+            TextField(controller: address, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Direcci�n (opcional)')),
           ]),
           actions: [TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancelar')), FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Continuar'))],
         ),
@@ -2050,11 +2050,11 @@ class OrderStart extends StatelessWidget {
     Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => OrderEditor(user: user, initialLocation: location, customerName: customerName, customerAddress: customerAddress)));
   }
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('¿Dónde es el pedido?')),
+    appBar: AppBar(title: const Text('�D�nde es el pedido?')),
     body: Padding(
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('Primero selecciona la mesa o tipo de atención', style: Theme.of(context).textTheme.titleLarge),
+        Text('Primero selecciona la mesa o tipo de atenci�n', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 16),
         Expanded(child: GridView.count(
           crossAxisCount: 2,
@@ -2100,7 +2100,7 @@ class OrderStart extends StatelessWidget {
                         controller: address,
                         textCapitalization: TextCapitalization.sentences,
                         decoration: const InputDecoration(
-                            labelText: 'Dirección (opcional)')),
+                            labelText: 'Direcci�n (opcional)')),
                     const SizedBox(height: 10),
                     TextField(
                         controller: reference,
@@ -2190,8 +2190,8 @@ class OrderStart extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
             title: Text(isReminder
-                ? '¿Dónde será el recordatorio?'
-                : '¿Dónde es el pedido?')),
+                ? '�D�nde ser� el recordatorio?'
+                : '�D�nde es el pedido?')),
         body: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 960),
@@ -2218,8 +2218,8 @@ class OrderStart extends StatelessWidget {
                     children: [
                       Text(
                         isReminder
-                            ? 'Selecciona la mesa o tipo de atención'
-                            : 'Primero selecciona la mesa o tipo de atención',
+                            ? 'Selecciona la mesa o tipo de atenci�n'
+                            : 'Primero selecciona la mesa o tipo de atenci�n',
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
                       const SizedBox(height: CesarinSpacing.md),
@@ -2338,8 +2338,8 @@ class _OrderEditorState extends State<OrderEditor>
     super.dispose();
   }
 
-  /// Los precios de tamales cambian solamente por modalidad de atención.
-  /// El precio se guarda dentro de cada ítem al crear la orden, por lo que
+  /// Los precios de tamales cambian solamente por modalidad de atenci�n.
+  /// El precio se guarda dentro de cada �tem al crear la orden, por lo que
   /// pedidos ya guardados conservan su historial y su total original.
   List<Product> get products => [
         for (final product in catalog)
@@ -2526,7 +2526,7 @@ class _OrderEditorState extends State<OrderEditor>
                     onPressed: saving ? null : save,
                     child: Text(saving
                         ? 'Guardando...'
-                        : 'Guardar · ${soles.format(total)}')))),
+                        : 'Guardar � ${soles.format(total)}')))),
         body: ListView(padding: const EdgeInsets.all(12), children: [
           if (widget.initial != null) AuditLine(data: widget.initial!),
           Align(
@@ -2541,7 +2541,7 @@ class _OrderEditorState extends State<OrderEditor>
               decoration: const InputDecoration(
                   prefixIcon: Icon(Icons.search),
                   labelText: 'Buscar producto',
-                  hintText: 'Ej.: tamales, cafés, chicharrón')),
+                  hintText: 'Ej.: tamales, caf�s, chicharr�n')),
           if (query.isNotEmpty)
             Padding(
                 padding: const EdgeInsets.only(top: 12),
@@ -2562,7 +2562,7 @@ class _OrderEditorState extends State<OrderEditor>
           OutlinedButton.icon(
               onPressed: addCustomProduct,
               icon: const Icon(Icons.add),
-              label: const Text('Agregar producto que no está en la lista')),
+              label: const Text('Agregar producto que no est� en la lista')),
           const SizedBox(height: 14),
           TextField(
               controller: notes,
@@ -2619,7 +2619,7 @@ class _OrderEditorState2 extends State<OrderEditor> {
     super.dispose();
   }
 
-  /// Aplica los cambios del catálogo y luego la tarifa de la modalidad.
+  /// Aplica los cambios del cat�logo y luego la tarifa de la modalidad.
   List<Product> get products {
     final current = mergeCatalogWithOverrides(customProducts);
     final historicIds = <String>{};
@@ -2660,17 +2660,17 @@ class _OrderEditorState2 extends State<OrderEditor> {
     final value = normalized(category);
     if (value.contains('bebida')) return String.fromCharCode(0x2615);
     if (value.contains('extra')) return String.fromCharCode(0x2728);
-    if (value.contains('tamal')) return '🫔';
-    if (value.contains('chich')) return '🍖';
-    if (value.contains('combo')) return '🍽️';
-    if (value.contains('pan')) return '🍔';
-    if (value.contains('extra')) return '☕';
-    return '✨';
+    if (value.contains('tamal')) return '??';
+    if (value.contains('chich')) return '??';
+    if (value.contains('combo')) return '???';
+    if (value.contains('pan')) return '??';
+    if (value.contains('extra')) return '?';
+    return '?';
   }
 
   Widget categoryVisual(String category) {
     if (normalized(category).contains('tamal')) {
-      return const Text('🫔', style: TextStyle(fontSize: 48));
+      return const Text('??', style: TextStyle(fontSize: 48));
     }
     return Text(categoryEmoji(category), style: const TextStyle(fontSize: 48));
   }
@@ -2742,7 +2742,7 @@ class _OrderEditorState2 extends State<OrderEditor> {
                         DropdownButtonFormField<String>(
                           initialValue: category,
                           decoration:
-                              const InputDecoration(labelText: 'Categoría'),
+                              const InputDecoration(labelText: 'Categor�a'),
                           items: categories
                               .map((item) => DropdownMenuItem(
                                   value: item, child: Text(item)))
@@ -2846,7 +2846,7 @@ class _OrderEditorState2 extends State<OrderEditor> {
       });
       if (mounted)
         snack(context,
-            'Recordatorio configurado para ${DateFormat('dd/MM · HH:mm', 'es_PE').format(when)}. Ahora guarda el pedido.');
+            'Recordatorio configurado para ${DateFormat('dd/MM � HH:mm', 'es_PE').format(when)}. Ahora guarda el pedido.');
     } else if (accepted == true && mounted) {
       snack(context, 'Indica un nombre y una fecha/hora futura.');
     }
@@ -2874,25 +2874,25 @@ class _OrderEditorState2 extends State<OrderEditor> {
       final oldQuantity = before[name];
       final newQuantity = after[name]!;
       if (oldQuantity == null) {
-        changes.add('Agregó $newQuantity × $name');
+        changes.add('Agreg� $newQuantity � $name');
       } else if (oldQuantity != newQuantity) {
-        changes.add('$name: $oldQuantity → $newQuantity unidades');
+        changes.add('$name: $oldQuantity  $newQuantity unidades');
       }
     }
     for (final name in before.keys) {
       if (!after.containsKey(name)) {
-        changes.add('Quitó ${before[name]} × $name');
+        changes.add('Quit� ${before[name]} � $name');
       }
     }
     if (location != orderLocation(previous)) {
-      changes.add('Cambió ubicación a $location');
+      changes.add('Cambi� ubicaci�n a $location');
     }
     final previousNotes = readOrderText(previous, 'notes');
     final currentNotes = notes.text.trim();
     if (previousNotes != currentNotes) {
       changes.add(currentNotes.isEmpty
-          ? 'Quitó las notas para cocina'
-          : 'Actualizó las notas para cocina');
+          ? 'Quit� las notas para cocina'
+          : 'Actualiz� las notas para cocina');
     }
     return changes;
   }
@@ -2958,7 +2958,7 @@ class _OrderEditorState2 extends State<OrderEditor> {
         await FirebaseFirestore.instance.runTransaction((tx) async {
           final current = (await tx.get(ref)).data();
           if (current == null || current['splitPayment'] != null) {
-            throw const FormatException('Hay un cobro por grupos activo. Cancela la división antes de editar.');
+            throw const FormatException('Hay un cobro por grupos activo. Cancela la divisi�n antes de editar.');
           }
           tx.update(ref, data);
         });
@@ -3019,7 +3019,7 @@ class _OrderEditorState2 extends State<OrderEditor> {
           leading: selectedCategory == null
               ? null
               : IconButton(
-                  tooltip: 'Ver categorías',
+                  tooltip: 'Ver categor�as',
                   icon: const Icon(Icons.arrow_back),
                   onPressed: returnToCategories,
                 ),
@@ -3050,7 +3050,7 @@ class _OrderEditorState2 extends State<OrderEditor> {
               ),
             ),
             PopupMenuButton<String>(
-              tooltip: 'Más opciones',
+              tooltip: 'M�s opciones',
               icon: const Icon(
                 Icons.more_vert,
                 color: CesarinColors.cream,
@@ -3084,7 +3084,7 @@ class _OrderEditorState2 extends State<OrderEditor> {
                                 ? (widget.reminderMode
                                     ? 'Configura fecha y guarda'
                                     : 'Guardar')
-                                : 'Guardar recordatorio'} · ${soles.format(total)}')))),
+                                : 'Guardar recordatorio'} � ${soles.format(total)}')))),
         body: ListView(padding: const EdgeInsets.all(12), children: [
           if (widget.initial != null) AuditLine(data: widget.initial!),
           if (scheduledFor != null)
@@ -3093,13 +3093,13 @@ class _OrderEditorState2 extends State<OrderEditor> {
                 child: Chip(
                     avatar: const Icon(Icons.schedule, size: 18),
                     label: Text(
-                        'Programado: ${DateFormat('dd/MM · HH:mm', 'es_PE').format(scheduledFor!)} · ${scheduledName ?? ''}'))),
+                        'Programado: ${DateFormat('dd/MM � HH:mm', 'es_PE').format(scheduledFor!)} � ${scheduledName ?? ''}'))),
           if (widget.reminderMode && scheduledFor == null)
             Card(
               color: CesarinColors.peach,
               child: ListTile(
                 leading: const Icon(Icons.schedule_outlined),
-                title: const Text('Define cuándo recordarlo'),
+                title: const Text('Define cu�ndo recordarlo'),
                 subtitle: const Text('Elige fecha, hora y nombre de referencia.'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: scheduleOrder,
@@ -3111,9 +3111,9 @@ class _OrderEditorState2 extends State<OrderEditor> {
               decoration: const InputDecoration(
                   prefixIcon: Icon(Icons.search),
                   labelText: 'Buscar producto',
-                  hintText: 'Ej.: tamales, cafés, chicharrón')),
-          // El resumen se muestra en la vista de categorías. Así, al sumar el
-          // primer producto no se desplaza la lista que el mesero está leyendo.
+                  hintText: 'Ej.: tamales, caf�s, chicharr�n')),
+          // El resumen se muestra en la vista de categor�as. As�, al sumar el
+          // primer producto no se desplaza la lista que el mesero est� leyendo.
           if (selectedProducts.isNotEmpty &&
               selectedCategory == null &&
               query.isEmpty)
@@ -3122,10 +3122,10 @@ class _OrderEditorState2 extends State<OrderEditor> {
               child: ExpansionTile(
                 leading: const Icon(Icons.receipt_long),
                 title: Text(
-                  'Resumen previo · $selectedUnits ${selectedUnits == 1 ? 'producto' : 'productos'}',
+                  'Resumen previo � $selectedUnits ${selectedUnits == 1 ? 'producto' : 'productos'}',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-                subtitle: Text('Total: ${soles.format(total)} · Toca para revisar'),
+                subtitle: Text('Total: ${soles.format(total)} � Toca para revisar'),
                 children: [
                   const Divider(height: 1),
                   for (final product in selectedProducts)
@@ -3156,7 +3156,7 @@ class _OrderEditorState2 extends State<OrderEditor> {
             ),
           if (query.isEmpty && selectedCategory == null) ...[
             const SizedBox(height: 16),
-            Text('Elige una categoría',
+            Text('Elige una categor�a',
                 style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 10),
             GridView.builder(
@@ -3172,7 +3172,7 @@ class _OrderEditorState2 extends State<OrderEditor> {
                 final category = categories[index];
                 return Semantics(
                   button: true,
-                  label: 'Abrir categoría $category',
+                  label: 'Abrir categor�a $category',
                   child: Material(
                     color: categoryColor(index),
                     shape: RoundedRectangleBorder(
@@ -3224,13 +3224,13 @@ class _OrderEditorState2 extends State<OrderEditor> {
               const Padding(
                   padding: EdgeInsets.all(24),
                   child: Center(
-                      child: Text('No hay productos en esta categoría.'))),
+                      child: Text('No hay productos en esta categor�a.'))),
           ],
           const SizedBox(height: 10),
           OutlinedButton.icon(
               onPressed: addCustomProduct,
               icon: const Icon(Icons.add),
-              label: const Text('Agregar producto que no está en la lista')),
+              label: const Text('Agregar producto que no est� en la lista')),
           const SizedBox(height: 14),
           TextField(
               controller: notes,
@@ -3247,7 +3247,7 @@ class _OrderEditorState2 extends State<OrderEditor> {
 class ProductStepper extends StatelessWidget { const ProductStepper({super.key, required this.product, required this.quantity, required this.onQuantityChanged}); final Product product; final int quantity; final ValueChanged<int> onQuantityChanged; @override Widget build(BuildContext context) => Card(child: ListTile(title: Text(product.name), subtitle: Text(soles.format(product.price)), trailing: SizedBox(width: 176, child: Row(children: [IconButton(iconSize: 38, onPressed: quantity == 0 ? null : () => onQuantityChanged(quantity - 1), icon: const Icon(Icons.remove_circle_outline)), SizedBox(width: 44, child: TextFormField(key: ValueKey('${product.name}-$quantity'), initialValue: '$quantity', textAlign: TextAlign.center, keyboardType: TextInputType.number, onFieldSubmitted: (v) => onQuantityChanged(int.tryParse(v) ?? quantity))), IconButton(iconSize: 38, onPressed: () => onQuantityChanged(quantity + 1), icon: const Icon(Icons.add_circle))])))); }
 
 /*
-class OrderDetail extends StatelessWidget { const OrderDetail({super.key, required this.doc, required this.user}); final QueryDocumentSnapshot<Map<String, dynamic>> doc; final AppUser user; @override Widget build(BuildContext context) { final data = doc.data(); return Scaffold(appBar: AppBar(title: Text(orderLocation(data))), body: ListView(padding: const EdgeInsets.all(14), children: [AuditLine(data: data), const Divider(), ...((data['items'] as List? ?? []).map((i) => ListTile(title: Text(i['name'].toString()), trailing: Text('${i['quantity']} × ${soles.format((i['unitPrice'] as num).toDouble())}')))), const SizedBox(height: 12), Text('Total: ${soles.format((data['total'] as num).toDouble())}', style: Theme.of(context).textTheme.titleLarge), const SizedBox(height: 12), OrderControls(id: doc.id, data: data, user: user)])); } }
+class OrderDetail extends StatelessWidget { const OrderDetail({super.key, required this.doc, required this.user}); final QueryDocumentSnapshot<Map<String, dynamic>> doc; final AppUser user; @override Widget build(BuildContext context) { final data = doc.data(); return Scaffold(appBar: AppBar(title: Text(orderLocation(data))), body: ListView(padding: const EdgeInsets.all(14), children: [AuditLine(data: data), const Divider(), ...((data['items'] as List? ?? []).map((i) => ListTile(title: Text(i['name'].toString()), trailing: Text('${i['quantity']} � ${soles.format((i['unitPrice'] as num).toDouble())}')))), const SizedBox(height: 12), Text('Total: ${soles.format((data['total'] as num).toDouble())}', style: Theme.of(context).textTheme.titleLarge), const SizedBox(height: 12), OrderControls(id: doc.id, data: data, user: user)])); } }
 */
 */
 class ProductStepper extends StatefulWidget {
@@ -3414,6 +3414,39 @@ class _ProductStepperState extends State<ProductStepper> {
       );
 }
 
+Future<void> showOrderProductDetails(BuildContext context, Map item) async {
+  final name = item['name']?.toString() ?? 'Producto';
+  final rawId = item['productId']?.toString().trim();
+  final id = rawId == null || rawId.isEmpty ? productKey(name) : rawId;
+  Product? base;
+  for (final product in catalog) {
+    if (product.productId == id) { base = product; break; }
+  }
+  String? description;
+  var unavailable = false;
+  try {
+    final product = await FirebaseFirestore.instance.collection('customProducts').doc(id).get();
+    description = product.exists
+        ? product.data()?['description']?.toString().trim()
+        : base?.description?.trim();
+  } catch (_) {
+    unavailable = true;
+  }
+  if (!context.mounted) return;
+  await showDialog<void>(
+    context: context,
+    builder: (dialog) => AlertDialog(
+      title: Text(name),
+      content: Text(unavailable
+          ? 'No se pudo consultar la descripci�n. Revisa la conexi�n e int�ntalo de nuevo.'
+          : description == null || description.isEmpty
+              ? 'Este producto a�n no tiene una descripci�n registrada.'
+              : description),
+      actions: [TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('Cerrar'))],
+    ),
+  );
+}
+
 class OrderDetail extends StatelessWidget {
   const OrderDetail({super.key, required this.doc, required this.user});
   final DocumentSnapshot<Map<String, dynamic>> doc;
@@ -3449,7 +3482,7 @@ class OrderDetail extends StatelessWidget {
               onPressed: () => editOrder(context, data),
               icon: const Icon(Icons.edit)),
         PopupMenuButton<String>(
-            tooltip: 'Más opciones',
+            tooltip: 'M�s opciones',
             onSelected: (value) {
               if (value == 'delete') confirmOrderDelete(context, doc.id, data);
               if (value == 'mark') requestOrderDeletion(context, doc.id, user);
@@ -3492,7 +3525,7 @@ class OrderDetail extends StatelessWidget {
                         Text(
                             'Nombre: ${readOrderText(data, 'customerName').isEmpty ? 'Sin registrar' : readOrderText(data, 'customerName')}'),
                         Text(
-                            'Dirección: ${readOrderText(data, 'customerAddress').isEmpty ? 'Sin registrar' : readOrderText(data, 'customerAddress')}'),
+                            'Direcci�n: ${readOrderText(data, 'customerAddress').isEmpty ? 'Sin registrar' : readOrderText(data, 'customerAddress')}'),
                         Text(
                             'Referencia: ${readOrderText(data, 'customerReference').isEmpty ? 'Sin registrar' : readOrderText(data, 'customerReference')}')
                       ]))),
@@ -3520,8 +3553,12 @@ class OrderDetail extends StatelessWidget {
         const Divider(),
         ...((data['items'] as List? ?? []).map((i) => ListTile(
             title: Text(i['name'].toString()),
-            trailing: Text(
-                '${i['quantity']} × ${soles.format((i['unitPrice'] as num).toDouble())}')))),
+            onTap: () => showOrderProductDetails(context, i as Map),
+            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              Text('${i['quantity']} � ${soles.format((i['unitPrice'] as num).toDouble())}'),
+              const SizedBox(width: 8),
+              const Icon(Icons.info_outline, size: 20),
+            ])))),
         const SizedBox(height: 12),
         Text('Total: ${soles.format((data['total'] as num).toDouble())}',
             style: Theme.of(context).textTheme.titleLarge),
@@ -3563,7 +3600,7 @@ Future<bool> completeMissingCustomerDetails(
                     controller: address,
                     textCapitalization: TextCapitalization.sentences,
                     decoration: const InputDecoration(
-                        labelText: 'Dirección (opcional)')),
+                        labelText: 'Direcci�n (opcional)')),
               if (missingAddress) const SizedBox(height: 10),
               if (missingReference)
                 TextField(
@@ -3612,22 +3649,22 @@ class AuditLine extends StatelessWidget {
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
-                'Creó: ${creator(data)} · ${formatTimestamp(data['createdAt'])}'),
+                'Cre�: ${creator(data)} � ${formatTimestamp(data['createdAt'])}'),
             if (data['chargedBy'] != null)
               Text(
-                  'Cobró: ${collector(data)} · ${formatTimestamp(data['closedAt'])}'),
+                  'Cobr�: ${collector(data)} � ${formatTimestamp(data['closedAt'])}'),
             if (data['amountReceived'] is num)
               Text(
-                  'Recibió: ${soles.format((data['amountReceived'] as num).toDouble())} · Vuelto: ${soles.format(((data['changeDue'] as num?) ?? 0).toDouble())}'),
+                  'Recibi�: ${soles.format((data['amountReceived'] as num).toDouble())} � Vuelto: ${soles.format(((data['changeDue'] as num?) ?? 0).toDouble())}'),
             if (data['reopenedBy'] != null)
               Text(
-                  'Reabrió: ${firstName(data['reopenedBy'])} · ${formatTimestamp(data['reopenedAt'])}'),
+                  'Reabri�: ${firstName(data['reopenedBy'])} � ${formatTimestamp(data['reopenedAt'])}'),
             if (data['previousChargedBy'] != null)
               Text(
-                  'Cobro anterior: ${firstName(data['previousChargedBy'])} · ${formatTimestamp(data['previousClosedAt'])}'),
+                  'Cobro anterior: ${firstName(data['previousChargedBy'])} � ${formatTimestamp(data['previousClosedAt'])}'),
             if (data['previousAmountReceived'] is num)
               Text(
-                  'Cobro anterior — recibió: ${soles.format((data['previousAmountReceived'] as num).toDouble())} · vuelto: ${soles.format(((data['previousChangeDue'] as num?) ?? 0).toDouble())}'),
+                  'Cobro anterior - recibi�: ${soles.format((data['previousAmountReceived'] as num).toDouble())} � vuelto: ${soles.format(((data['previousChangeDue'] as num?) ?? 0).toDouble())}'),
             if (data['readyAt'] != null)
               Text('Pedido listo: ${formatTimestamp(data['readyAt'])}')
           ])));
@@ -3670,9 +3707,9 @@ class OrderAuditHistory extends StatelessWidget {
                 leading: CircleAvatar(
                     radius: 18,
                     child: Text(editor.isEmpty ? '?' : editor[0].toUpperCase())),
-                title: Text('Editó: $editor'),
+                title: Text('Edit�: $editor'),
                 subtitle: Text(
-                    '${formatTimestamp(entry['at'])}${changes.isEmpty ? '' : '\n${changes.map((change) => '• $change').join('\n')}'}'),
+                    '${formatTimestamp(entry['at'])}${changes.isEmpty ? '' : '\n${changes.map((change) => ' $change').join('\n')}'}'),
                 isThreeLine: changes.length > 1,
               );
             })
@@ -3697,7 +3734,7 @@ class PaymentTracking extends StatelessWidget {
             Text('Cobro por grupos', style: Theme.of(context).textTheme.titleMedium),
             Text('Cobrado: ${soles.format(bill.paidCents / 100)} / ${soles.format(bill.total / 100)}'),
             ...bill.groups.where((g) => g.units.isNotEmpty).map((g) => ListTile(
-              dense: true, title: Text('Grupo ${g.id} · ${g.paid ? "Pagado" : "Pendiente"}'),
+              dense: true, title: Text('Grupo ${g.id} � ${g.paid ? "Pagado" : "Pendiente"}'),
               subtitle: Text(bill.units.where((u) => g.units.contains(u.id)).map((u) => u.name).join(', ')),
               trailing: Text(soles.format(bill.groupTotal(g.id) / 100)),
             )),
@@ -3723,12 +3760,12 @@ class PaymentTracking extends StatelessWidget {
                     ?.copyWith(fontWeight: FontWeight.w800)),
           ]),
           const SizedBox(height: 8),
-          Text('Método: ${data['paymentMethod']?.toString() ?? 'Sin registrar'}'),
+          Text('M�todo: ${data['paymentMethod']?.toString() ?? 'Sin registrar'}'),
           if (hasCashTracking) ...[
             Text('Recibido: ${soles.format(received.toDouble())}'),
             Text('Vuelto entregado: ${soles.format((change is num ? change : 0).toDouble())}'),
           ] else
-            const Text('No se registró monto recibido para este cobro.'),
+            const Text('No se registr� monto recibido para este cobro.'),
         ]),
       ),
     );
@@ -3762,7 +3799,7 @@ class _ManagerHomeState extends State<ManagerHome> {
                 uri: Uri.parse(sheetsUrl),
                 target: LinkTarget.blank,
                 builder: (context, followLink) => IconButton(
-                    tooltip: 'Abrir análisis en Google Sheets',
+                    tooltip: 'Abrir an�lisis en Google Sheets',
                     onPressed: followLink,
                     icon: const Icon(Icons.table_chart))),
             IconButton(
@@ -3795,13 +3832,13 @@ class _ManagerHomeState extends State<ManagerHome> {
                 0, (v, d) => v + (d.data()['total'] as num).toDouble());
             return ListView(padding: const EdgeInsets.all(12), children: [
               DayNavigator(day: day, onChanged: (d) => setState(() => day = d)),
-              Text('Análisis del día',
+              Text('An�lisis del d�a',
                   style: Theme.of(context).textTheme.titleLarge),
               Wrap(spacing: 8, runSpacing: 8, children: [
                 Metric(label: 'Ventas cerradas', value: soles.format(total)),
                 Metric(label: 'Pedidos abiertos', value: '${open.length}'),
                 Metric(
-                    label: 'Producto más vendido',
+                    label: 'Producto m�s vendido',
                     value: analysis.topProductLabel)
               ]),
               const SizedBox(height: 14),
@@ -3811,7 +3848,7 @@ class _ManagerHomeState extends State<ManagerHome> {
                   doc: d, user: widget.user, mode: OrderMode.kitchen)),
               ClosedOrdersSection(orders: closed, user: widget.user),
               const SizedBox(height: 14),
-              Text('Productos más vendidos',
+              Text('Productos m�s vendidos',
                   style: Theme.of(context).textTheme.titleLarge),
               ...analysis.topProducts.map((x) => ListTile(
                   title: Text(x.name), trailing: Text('${x.quantity} und.')))
@@ -3841,7 +3878,7 @@ class _ManagerHomeState2 extends State<ManagerHome> {
         'announcedAt': FieldValue.serverTimestamp()
       });
       if (mounted)
-        snack(context, 'Aviso de versión enviado a los usuarios conectados.');
+        snack(context, 'Aviso de versi�n enviado a los usuarios conectados.');
     } catch (error) {
       if (mounted) snack(context, 'No se pudo enviar el aviso: $error');
     }
@@ -3853,7 +3890,7 @@ class _ManagerHomeState2 extends State<ManagerHome> {
             title: UserTitle(user: widget.user, label: 'Gerencia'),
             actions: [
               PopupMenuButton<String>(
-                  tooltip: 'Más opciones',
+                  tooltip: 'M�s opciones',
                   onSelected: (value) {
                     if (value == 'announce') announceUpdate();
                   },
@@ -3862,7 +3899,7 @@ class _ManagerHomeState2 extends State<ManagerHome> {
                             value: 'announce',
                             child: ListTile(
                                 leading: Icon(Icons.campaign_outlined),
-                                title: Text('Avisar nueva versión')))
+                                title: Text('Avisar nueva versi�n')))
                       ]),
             ]),
         body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
@@ -3893,22 +3930,22 @@ class _ManagerHomeState2 extends State<ManagerHome> {
                   allowFuture: true,
                   onChanged: (value) => setState(() => day = value)),
               const SizedBox(height: 8),
-              Text('Resumen del día',
+              Text('Resumen del d�a',
                   style: Theme.of(context).textTheme.titleLarge),
               Wrap(spacing: 8, runSpacing: 8, children: [
                 Metric(label: 'Ventas cerradas', value: soles.format(total)),
                 Metric(label: 'Pedidos abiertos', value: '${open.length}'),
                 Metric(
-                    label: 'Producto más vendido',
+                    label: 'Producto m�s vendido',
                     value: analysis.topProductLabel)
               ]),
               const SizedBox(height: 20),
-              Text('Operación',
+              Text('Operaci�n',
                   style: Theme.of(context).textTheme.titleLarge),
               ManagerHubCard(
                   icon: Icons.receipt_long_outlined,
-                  title: 'Pedidos del día',
-                  subtitle: '${open.length} abiertos · ${closed.length} cerrados',
+                  title: 'Pedidos del d�a',
+                  subtitle: '${open.length} abiertos � ${closed.length} cerrados',
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ManagerOrdersScreen(user: widget.user, initialDay: day)))),
               ManagerHubCard(
                   icon: Icons.schedule_outlined,
@@ -3918,7 +3955,7 @@ class _ManagerHomeState2 extends State<ManagerHome> {
               ManagerHubCard(
                   icon: Icons.notifications_active_outlined,
                   title: 'Registrar demanda no atendida',
-                  subtitle: 'Anota en segundos lo que un cliente solicitó',
+                  subtitle: 'Anota en segundos lo que un cliente solicit�',
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DemandLogScreen(user: widget.user, initialDay: day)))),
               ManagerHubCard(
                   icon: Icons.delete_outline,
@@ -3926,7 +3963,7 @@ class _ManagerHomeState2 extends State<ManagerHome> {
                   subtitle: deleteRequests == 0 ? 'No hay solicitudes pendientes' : '$deleteRequests solicitud(es) por revisar',
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ManagerOrdersScreen(user: widget.user, initialDay: day, focusDeletionRequests: true)))),
               const SizedBox(height: 20),
-              Text('Administración',
+              Text('Administraci�n',
                   style: Theme.of(context).textTheme.titleLarge),
               ManagerHubCard(
                   icon: Icons.inventory_2_outlined,
@@ -3939,7 +3976,7 @@ class _ManagerHomeState2 extends State<ManagerHome> {
                   subtitle: 'Aprobar usuarios y gestionar sus roles',
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ApprovalScreen()))),
               const SizedBox(height: 20),
-              Text('Análisis', style: Theme.of(context).textTheme.titleLarge),
+              Text('An�lisis', style: Theme.of(context).textTheme.titleLarge),
               ManagerHubCard(
                   icon: Icons.insights_outlined,
                   title: 'Ventas y tendencias',
@@ -3950,7 +3987,7 @@ class _ManagerHomeState2 extends State<ManagerHome> {
                   child: FilledButton.tonalIcon(
                       onPressed: openSheets,
                       icon: const Icon(Icons.table_chart),
-                      label: const Text('Abrir análisis en Google Sheets'))),
+                      label: const Text('Abrir an�lisis en Google Sheets'))),
             ]);
           },
         ),
@@ -3996,7 +4033,7 @@ class _ManagerOrdersScreenState extends State<ManagerOrdersScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Pedidos del día'), actions: [
+        appBar: AppBar(title: const Text('Pedidos del d�a'), actions: [
           OrderFilterMenu(value: filter, onSelected: (value) => setState(() => filter = value))
         ]),
         body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
@@ -4019,7 +4056,7 @@ class _ManagerOrdersScreenState extends State<ManagerOrdersScreen> {
               const SizedBox(height: 8),
               Text('Pedidos abiertos (${open.length})', style: Theme.of(context).textTheme.titleLarge),
               if (open.isEmpty)
-                const Padding(padding: EdgeInsets.symmetric(vertical: 18), child: Text('No hay pedidos abiertos para este día.')),
+                const Padding(padding: EdgeInsets.symmetric(vertical: 18), child: Text('No hay pedidos abiertos para este d�a.')),
               ...open.map((doc) => ImprovedOrderCard(doc: doc, user: widget.user, mode: OrderMode.kitchen)),
               ClosedOrdersSection(orders: closed, user: widget.user),
               const SizedBox(height: 24),
@@ -4060,19 +4097,19 @@ class _ManagerAnalysisScreenState extends State<ManagerAnalysisScreen> {
             final total = closed.fold<double>(0, (sum, doc) => sum + (doc.data()['total'] as num? ?? 0).toDouble());
             return ListView(padding: const EdgeInsets.all(12), children: [
               DayNavigator(day: day, allowFuture: true, onChanged: (value) => setState(() => day = value)),
-              FilledButton.tonalIcon(onPressed: openSheets, icon: const Icon(Icons.table_chart), label: const Text('Abrir análisis en Google Sheets')),
+              FilledButton.tonalIcon(onPressed: openSheets, icon: const Icon(Icons.table_chart), label: const Text('Abrir an�lisis en Google Sheets')),
               const SizedBox(height: 14),
-              Text('Análisis del día', style: Theme.of(context).textTheme.titleLarge),
+              Text('An�lisis del d�a', style: Theme.of(context).textTheme.titleLarge),
               Wrap(spacing: 8, runSpacing: 8, children: [
                 Metric(label: 'Ventas cerradas', value: soles.format(total)),
-                Metric(label: 'Producto más vendido', value: analysis.topProductLabel),
+                Metric(label: 'Producto m�s vendido', value: analysis.topProductLabel),
               ]),
               const SizedBox(height: 14),
               SalesHeatMap(orders: allOrders),
               const SizedBox(height: 14),
-              Text('Productos más vendidos', style: Theme.of(context).textTheme.titleLarge),
+              Text('Productos m�s vendidos', style: Theme.of(context).textTheme.titleLarge),
               if (analysis.topProducts.isEmpty)
-                const Padding(padding: EdgeInsets.all(14), child: Text('Aún no hay ventas cerradas este día.')),
+                const Padding(padding: EdgeInsets.all(14), child: Text('A�n no hay ventas cerradas este d�a.')),
               ...analysis.topProducts.map((item) => ListTile(leading: const Icon(Icons.shopping_bag_outlined), title: Text(item.name), trailing: Text('${item.quantity} und.'))),
               const SizedBox(height: 28),
             ]);
@@ -4112,7 +4149,7 @@ class _DemandLogScreenState extends State<DemandLogScreen> {
 
   Future<void> registerDemand(List<Product> products) async {
     if (products.isEmpty) {
-      snack(context, 'Primero registra al menos un producto activo en el menú.');
+      snack(context, 'Primero registra al menos un producto activo en el men�.');
       return;
     }
     var selected = products.first;
@@ -4123,11 +4160,11 @@ class _DemandLogScreenState extends State<DemandLogScreen> {
         builder: (dialog) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
               title: const Text('Demanda no atendida'),
               content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                const Text('Registra solo el producto que el cliente pidió y no se pudo atender.'),
+                const Text('Registra solo el producto que el cliente pidi� y no se pudo atender.'),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                     initialValue: selected.category,
-                    decoration: const InputDecoration(labelText: 'Categoría'),
+                    decoration: const InputDecoration(labelText: 'Categor�a'),
                     items: (products.map((item) => item.category).toSet().toList()..sort())
                         .map((item) => DropdownMenuItem(value: item, child: Text(item)))
                         .toList(),
@@ -4164,7 +4201,7 @@ class _DemandLogScreenState extends State<DemandLogScreen> {
     note.dispose();
     if (accepted != true) return;
     if (cleanQuantity <= 0) {
-      if (mounted) snack(context, 'Indica una cantidad válida.');
+      if (mounted) snack(context, 'Indica una cantidad v�lida.');
       return;
     }
     try {
@@ -4190,8 +4227,8 @@ class _DemandLogScreenState extends State<DemandLogScreen> {
     final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
-              title: const Text('¿Eliminar registro?'),
-              content: Text('Se eliminará el registro de demanda: $label.'),
+              title: const Text('�Eliminar registro?'),
+              content: Text('Se eliminar� el registro de demanda: $label.'),
               actions: [
                 TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancelar')),
                 FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Eliminar')),
@@ -4226,15 +4263,15 @@ class _DemandLogScreenState extends State<DemandLogScreen> {
                   const SizedBox(height: 18),
                   Text('Registrado: $units unidad(es)', style: Theme.of(context).textTheme.titleLarge),
                   if (entries.isEmpty)
-                    const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Text('No hay demanda no atendida registrada para este día.')),
+                    const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Text('No hay demanda no atendida registrada para este d�a.')),
                   ...entries.map((doc) {
                     final data = doc.data();
                     final qty = (data['quantity'] as num?)?.toInt() ?? 0;
                     final note = data['note']?.toString().trim() ?? '';
                     return Card(child: ListTile(
                       leading: const CircleAvatar(child: Icon(Icons.person_search_outlined)),
-                      title: Text('$qty × ${data['productName'] ?? 'Producto'}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                      subtitle: Text('${data['category'] ?? 'Sin categoría'}${note.isEmpty ? '' : ' · $note'}'),
+                      title: Text('$qty � ${data['productName'] ?? 'Producto'}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                      subtitle: Text('${data['category'] ?? 'Sin categor�a'}${note.isEmpty ? '' : ' � $note'}'),
                       trailing: IconButton(tooltip: 'Eliminar registro', onPressed: () => deleteDemand(doc.id, '${data['productName'] ?? 'producto'} ($qty)'), icon: const Icon(Icons.delete_outline)),
                     ));
                   }),
@@ -4247,7 +4284,7 @@ class _DemandLogScreenState extends State<DemandLogScreen> {
       );
 }
 
-/// Pantalla exclusiva de Gerencia para mantener el catálogo sin editar código.
+/// Pantalla exclusiva de Gerencia para mantener el cat�logo sin editar c�digo.
 class ProductCatalogManager extends StatelessWidget {
   const ProductCatalogManager({super.key, required this.user});
   final AppUser user;
@@ -4284,7 +4321,7 @@ class ProductCatalogManager extends StatelessWidget {
                           DropdownButtonFormField<String>(
                               initialValue: category,
                               decoration:
-                                  const InputDecoration(labelText: 'Categoría'),
+                                  const InputDecoration(labelText: 'Categor�a'),
                               items: options
                                   .map((item) => DropdownMenuItem(
                                       value: item, child: Text(item)))
@@ -4296,7 +4333,7 @@ class ProductCatalogManager extends StatelessWidget {
                       maxLines: 2,
                       textCapitalization: TextCapitalization.sentences,
                       decoration: const InputDecoration(
-                          labelText: 'Descripción (opcional)',
+                          labelText: 'Descripci�n (opcional)',
                           hintText: 'Ej.: incluye camote y sarsa')),
                 ])),
                 actions: [
@@ -4320,7 +4357,7 @@ class ProductCatalogManager extends StatelessWidget {
     price.dispose();
     description.dispose();
     if (cleanName.isEmpty || cleanPrice == null || cleanPrice <= 0) {
-      if (context.mounted) snack(context, 'Indica un nombre y precio válido.');
+      if (context.mounted) snack(context, 'Indica un nombre y precio v�lido.');
       return;
     }
     final id = existing?.productId ??
@@ -4349,9 +4386,9 @@ class ProductCatalogManager extends StatelessWidget {
       final confirmed = await showDialog<bool>(
           context: context,
           builder: (dialog) => AlertDialog(
-                  title: const Text('¿Desactivar producto?'),
+                  title: const Text('�Desactivar producto?'),
                   content: Text(
-                      '${product.name} dejará de aparecer al tomar pedidos. Las ventas anteriores y sus métricas se conservarán.'),
+                      '${product.name} dejar� de aparecer al tomar pedidos. Las ventas anteriores y sus m�tricas se conservar�n.'),
                   actions: [
                     TextButton(
                         onPressed: () => Navigator.pop(dialog, false),
@@ -4424,7 +4461,7 @@ class ProductCatalogManager extends StatelessWidget {
                     enabled: !isInactive,
                     title: Text(product.name),
                     subtitle: Text(
-                        '${product.category}${product.description == null || product.description!.isEmpty ? '' : ' · ${product.description}'}'),
+                        '${product.category}${product.description == null || product.description!.isEmpty ? '' : ' � ${product.description}'}'),
                     trailing: Wrap(spacing: 2, children: [
                       Text(soles.format(product.price),
                           style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -4446,7 +4483,7 @@ class ProductCatalogManager extends StatelessWidget {
                     style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 4),
                 const Text(
-                    'Los cambios aplican a pedidos nuevos. Las órdenes anteriores conservan su precio y detalle.'),
+                    'Los cambios aplican a pedidos nuevos. Las �rdenes anteriores conservan su precio y detalle.'),
                 const SizedBox(height: 8),
                 ...active.map((product) => item(product)),
                 if (inactive.isNotEmpty) ...[
@@ -4488,9 +4525,9 @@ class DeletionRequestsSection extends StatelessWidget {
                 return ListTile(
                   leading: const Icon(Icons.warning_amber_rounded),
                   title: Text(
-                      '${orderLocation(data)} · ${soles.format(((data['total'] as num?) ?? 0).toDouble())}'),
+                      '${orderLocation(data)} � ${soles.format(((data['total'] as num?) ?? 0).toDouble())}'),
                   subtitle: Text(
-                      'Solicitó: ${data['deleteRequestedBy'] ?? 'Sin dato'} · ${formatTimestamp(data['deleteRequestedAt'])}'),
+                      'Solicit�: ${data['deleteRequestedBy'] ?? 'Sin dato'} � ${formatTimestamp(data['deleteRequestedAt'])}'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.push(
                       context,
@@ -4560,7 +4597,7 @@ class _SalesHeatMapState extends State<SalesHeatMap> {
                 },
               ))
             ]),
-            subtitle: const Text('Blanco = sin ventas · rojo = mayor venta'),
+            subtitle: const Text('Blanco = sin ventas � rojo = mayor venta'),
             children: [
           for (var month = 1; month <= 12; month++)
             _month(context, selectedYear, month, dailySales, maximum)
@@ -4580,7 +4617,7 @@ class _SalesHeatMapState extends State<SalesHeatMap> {
       final intensity = maximum == 0 ? 0.0 : sale / maximum;
       cells.add(Tooltip(
           message:
-              '${DateFormat('dd/MM').format(date)} · ${soles.format(sale)}',
+              '${DateFormat('dd/MM').format(date)} � ${soles.format(sale)}',
           child: Container(
               alignment: Alignment.center,
               decoration: BoxDecoration(
@@ -4666,7 +4703,7 @@ class ApprovalScreen extends StatelessWidget {
               return const Center(child: CircularProgressIndicator());
             final people = snapshot.data!.docs;
             if (people.isEmpty)
-              return const Center(child: Text('Aún no hay solicitudes.'));
+              return const Center(child: Text('A�n no hay solicitudes.'));
             return ListView(
                 padding: const EdgeInsets.all(12),
                 children: people.map((doc) {
@@ -4776,7 +4813,7 @@ class ApprovalScreen extends StatelessWidget {
 }
 
 /*
-class OrderControls extends StatelessWidget { const OrderControls({super.key, required this.id, required this.data, required this.user}); final String id; final Map<String, dynamic> data; final AppUser user; @override Widget build(BuildContext context) { final state = data['kitchenStatus']?.toString() ?? 'pending'; return Wrap(spacing: 8, runSpacing: 6, children: [DropdownButton<String>(value: state, items: const [DropdownMenuItem(value: 'pending', child: Text('Pendiente')), DropdownMenuItem(value: 'preparing', child: Text('En preparación')), DropdownMenuItem(value: 'ready', child: Text('Listo'))], onChanged: (v) { if (v != null) updateState(id, v); }), if (data['status'] == 'open') FilledButton.icon(onPressed: () => paymentDialog(context, id, user), icon: const Icon(Icons.payments), label: const Text('Cobrar'))]); } }
+class OrderControls extends StatelessWidget { const OrderControls({super.key, required this.id, required this.data, required this.user}); final String id; final Map<String, dynamic> data; final AppUser user; @override Widget build(BuildContext context) { final state = data['kitchenStatus']?.toString() ?? 'pending'; return Wrap(spacing: 8, runSpacing: 6, children: [DropdownButton<String>(value: state, items: const [DropdownMenuItem(value: 'pending', child: Text('Pendiente')), DropdownMenuItem(value: 'preparing', child: Text('En preparaci�n')), DropdownMenuItem(value: 'ready', child: Text('Listo'))], onChanged: (v) { if (v != null) updateState(id, v); }), if (data['status'] == 'open') FilledButton.icon(onPressed: () => paymentDialog(context, id, user), icon: const Icon(Icons.payments), label: const Text('Cobrar'))]); } }
 */
 class OrderControls extends StatelessWidget {
   const OrderControls(
@@ -4796,7 +4833,7 @@ class OrderControls extends StatelessWidget {
             items: const [
               DropdownMenuItem(value: 'pending', child: Text('Pendiente')),
               DropdownMenuItem(
-                  value: 'preparing', child: Text('En preparación')),
+                  value: 'preparing', child: Text('En preparaci�n')),
               DropdownMenuItem(value: 'ready', child: Text('Listo'))
             ],
             onChanged: (v) {
@@ -4834,9 +4871,9 @@ Future<void> reopenOrder(BuildContext context, String id,
   final accepted = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-              title: const Text('¿Reabrir pedido?'),
+              title: const Text('�Reabrir pedido?'),
               content: const Text(
-                  'El pedido volverá a estar abierto y el cobro anterior quedará registrado en el historial.'),
+                  'El pedido volver� a estar abierto y el cobro anterior quedar� registrado en el historial.'),
               actions: [
                 TextButton(
                     onPressed: () => Navigator.pop(dialog, false),
@@ -4877,7 +4914,7 @@ Future<void> requestOrderDeletion(
     'updatedAt': FieldValue.serverTimestamp()
   });
   if (context.mounted)
-    snack(context, 'Pedido marcado para revisión de Gerencia.');
+    snack(context, 'Pedido marcado para revisi�n de Gerencia.');
 }
 
 Future<void> confirmOrderDelete(
@@ -4894,7 +4931,7 @@ Future<void> confirmOrderDelete(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
-                          'Revisa los datos antes de eliminar. Esta acción no se puede deshacer.'),
+                          'Revisa los datos antes de eliminar. Esta acci�n no se puede deshacer.'),
                       const SizedBox(height: 12),
                       Container(
                         width: double.infinity,
@@ -4910,11 +4947,11 @@ Future<void> confirmOrderDelete(
                                       .textTheme
                                       .titleMedium
                                       ?.copyWith(fontWeight: FontWeight.w800)),
-                              Text('Creó: ${creator(data)} · ${formatTimestamp(data['createdAt'])}'),
+                              Text('Cre�: ${creator(data)} � ${formatTimestamp(data['createdAt'])}'),
                               Text('Estado: ${data['status'] == 'closed' ? 'Cerrado' : 'Abierto'}'),
                               const SizedBox(height: 6),
                               ...((data['items'] as List? ?? []).map((item) =>
-                                  Text('${item['quantity']} × ${item['name']}'))),
+                                  Text('${item['quantity']} � ${item['name']}'))),
                               const Divider(),
                               Text('Total: ${soles.format((data['total'] as num? ?? 0).toDouble())}',
                                   style: const TextStyle(fontWeight: FontWeight.w800)),
@@ -4927,7 +4964,7 @@ Future<void> confirmOrderDelete(
                           onChanged: (value) =>
                               setDialogState(() => understood = value ?? false),
                           title: const Text(
-                              'Entiendo que eliminaré este pedido definitivamente.')),
+                              'Entiendo que eliminar� este pedido definitivamente.')),
                     ],
                   ),
                 ),
@@ -4989,7 +5026,7 @@ class _ReceiptPdfPageState extends State<ReceiptPdfPage> {
       snack(
           context,
           pdfError == null
-              ? 'El comprobante se está preparando.'
+              ? 'El comprobante se est� preparando.'
               : 'No se pudo preparar el comprobante.');
       return;
     }
@@ -4999,7 +5036,7 @@ class _ReceiptPdfPageState extends State<ReceiptPdfPage> {
           await sharePdfBytes(bytes, customerReceiptFileName(widget.orderId));
       if (!shared && mounted)
         snack(context,
-            'Este navegador no permite adjuntar archivos. Descarga el PDF y compártelo desde Archivos.');
+            'Este navegador no permite adjuntar archivos. Descarga el PDF y comp�rtelo desde Archivos.');
     } catch (error) {
       if (mounted)
         snack(context, 'No se pudo compartir el comprobante: $error');
@@ -5014,7 +5051,7 @@ class _ReceiptPdfPageState extends State<ReceiptPdfPage> {
       snack(
           context,
           pdfError == null
-              ? 'El comprobante se está preparando.'
+              ? 'El comprobante se est� preparando.'
               : 'No se pudo preparar el comprobante.');
       return;
     }
@@ -5058,7 +5095,7 @@ class _ReceiptPdfPageState extends State<ReceiptPdfPage> {
                               Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('Cesarín',
+                                    Text('Cesar�n',
                                         style: Theme.of(context)
                                             .textTheme
                                             .headlineSmall),
@@ -5206,7 +5243,7 @@ Future<Uint8List> buildCustomerReceiptPdf(
                 child: pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
-                    pw.Text('Cesarín',
+                    pw.Text('Cesar�n',
                         style: pw.TextStyle(
                             fontSize: 24,
                             fontWeight: pw.FontWeight.bold,
@@ -5233,7 +5270,7 @@ Future<Uint8List> buildCustomerReceiptPdf(
                           fontSize: 14, fontWeight: pw.FontWeight.bold)),
                   pw.SizedBox(height: 4),
                   pw.Text(
-                      'Pedido #$receiptNumber${closedAt == null ? '' : ' · ${DateFormat('dd/MM/yyyy · HH:mm', 'es_PE').format(closedAt)}'}',
+                      'Pedido #$receiptNumber${closedAt == null ? '' : ' � ${DateFormat('dd/MM/yyyy � HH:mm', 'es_PE').format(closedAt)}'}',
                       style: const pw.TextStyle(fontSize: 10)),
                 ]),
           ),
@@ -5333,8 +5370,8 @@ class SalesAnalysis {
       ..sort((a, b) => b.quantity.compareTo(a.quantity));
     return SalesAnalysis(
         items.isEmpty
-            ? 'Aún sin ventas'
-            : '${items.first.name} · ${items.first.quantity}',
+            ? 'A�n sin ventas'
+            : '${items.first.name} � ${items.first.quantity}',
         items.take(5).toList());
   }
 }
@@ -5357,7 +5394,7 @@ Future<void> paymentDialog(
     final current = (await ref.get(const GetOptions(source: Source.server))).data();
     if (!context.mounted) return;
     if (current == null || !isActiveOrder(current)) {
-      snack(context, 'Este pedido ya no está abierto.');
+      snack(context, 'Este pedido ya no est� abierto.');
       return;
     }
     final total = (current['total'] as num?)?.toDouble() ?? 0;
@@ -5398,7 +5435,7 @@ Future<void> paymentDialog(
               if (payment == 'Efectivo') ...[
                 const SizedBox(height: 12),
                 TextField(controller: received, enabled: !submitting, keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  onChanged: (_) => setDialogState(() {}), decoration: InputDecoration(labelText: 'Monto recibido (opcional)', prefixText: 'S/ ', errorText: validCash ? null : 'Monto inválido o menor al total')),
+                  onChanged: (_) => setDialogState(() {}), decoration: InputDecoration(labelText: 'Monto recibido (opcional)', prefixText: 'S/ ', errorText: validCash ? null : 'Monto inv�lido o menor al total')),
                 if (change != null && validCash) Text('Vuelto: ${soles.format(change)}'),
               ],
               if (current['status'] == 'open' && !usesCustomerDetails(current)) ...[
@@ -5417,7 +5454,7 @@ Future<void> paymentDialog(
                     if (latest == null || !isActiveOrder(latest) || latest['splitPayment'] != null ||
                         (latest['total'] as num?)?.toDouble() != total ||
                         latest['updatedAt'] != current['updatedAt']) {
-                      throw const FormatException('El pedido cambió. Vuelve a abrir el cobro.');
+                      throw const FormatException('El pedido cambi�. Vuelve a abrir el cobro.');
                     }
                     tx.update(ref, {
                       'status': 'closed', 'paymentMethod': payment, 'chargedBy': user.name,
@@ -5431,7 +5468,7 @@ Future<void> paymentDialog(
                 } catch (e) {
                   if (dialog.mounted) {
                     setDialogState(() => submitting = false);
-                    snack(dialog, e is FormatException ? e.message : 'No se pudo cobrar. Inténtalo nuevamente.');
+                    snack(dialog, e is FormatException ? e.message : 'No se pudo cobrar. Int�ntalo nuevamente.');
                   }
                 }
               }, child: const Text('Confirmar cobro')),
@@ -5440,7 +5477,7 @@ Future<void> paymentDialog(
       if (split == true && context.mounted) await openSplit();
     } finally { received.dispose(); }
   } catch (e) {
-    if (context.mounted) snack(context, e is FormatException ? e.message : 'No se pudo cargar el pedido. Revisa la conexión.');
+    if (context.mounted) snack(context, e is FormatException ? e.message : 'No se pudo cargar el pedido. Revisa la conexi�n.');
   }
 }
 
@@ -5457,7 +5494,7 @@ List<String> orderSummaryLines(Map<String, dynamic> data) {
     final address = readOrderText(data, 'customerAddress');
     final reference = readOrderText(data, 'customerReference');
     if (name.isNotEmpty) lines.add('Nombre: $name');
-    if (address.isNotEmpty) lines.add('Dirección: $address');
+    if (address.isNotEmpty) lines.add('Direcci�n: $address');
     if (reference.isNotEmpty) lines.add('Referencia: $reference');
   }
   final notes = readOrderText(data, 'notes');
@@ -5470,14 +5507,14 @@ bool hasMissingCustomerDetails(Map<String, dynamic> data) =>
     ['customerName', 'customerAddress', 'customerReference']
         .any((key) => readOrderText(data, key).isEmpty);
 String safeKey(String value) =>
-    value.toLowerCase().replaceAll(RegExp(r'[^a-z0-9áéíóúñü]+'), '_');
+    value.toLowerCase().replaceAll(RegExp(r'[^a-z0-9�������]+'), '_');
 String creator(Map<String, dynamic> d) =>
     '${d['createdByAvatar'] ?? ''} ${auditFirstName(d['createdBy'] ?? d['waiterName'])}';
 String collector(Map<String, dynamic> d) =>
     '${d['chargedByAvatar'] ?? ''} ${auditFirstName(d['chargedBy'])}';
 String orderLocation(Map<String, dynamic> d) => (d['tableLabel'] ??
         (d['tableNumber'] == null
-            ? 'Sin ubicación'
+            ? 'Sin ubicaci�n'
             : 'Mesa ${d['tableNumber']}'))
     .toString();
 String formatTimestamp(dynamic v) =>
@@ -5496,12 +5533,12 @@ void snack(BuildContext c, String t) =>
 String normalized(String text) {
   var x = text
       .toLowerCase()
-      .replaceAll('á', 'a')
-      .replaceAll('é', 'e')
-      .replaceAll('í', 'i')
-      .replaceAll('ó', 'o')
-      .replaceAll('ú', 'u')
-      .replaceAll('ñ', 'n');
+      .replaceAll('�', 'a')
+      .replaceAll('�', 'e')
+      .replaceAll('�', 'i')
+      .replaceAll('�', 'o')
+      .replaceAll('�', 'u')
+      .replaceAll('�', 'n');
   return x
       .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')
       .replaceAll(RegExp(r'\s+'), ' ')
