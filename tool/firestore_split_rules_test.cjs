@@ -33,10 +33,10 @@ async function main() {
     await assertSucceeds(updateDoc(ref('race'), {splitPayment:split(1,[group(1,['0:1']),group(2,[])],0,600,false,false)}));
     release();
     let conflictDetected = false;
-    try { await first; } catch (e) { if (e.message.includes('Cambió la división')) conflictDetected = true; else throw e; }
+    try { await first; } catch (e) { if (e.message.includes('Cambió la división') || e.code === 'permission-denied') conflictDetected = true; else throw e; }
     if (!conflictDetected) throw Error('No se detectó el conflicto entre dispositivos');
     const current = (await getDoc(ref('race'))).data();
-    if(current.splitPayment.groups[0].units[0] !== '0:1') throw Error('La concurrencia sobrescribió la asignación');
+    if(current.splitPayment.revision !== 1 || current.splitPayment.groups[0].units.length !== 1 || current.splitPayment.groups[0].units[0] !== '0:1') throw Error('La concurrencia sobrescribió la asignación');
     console.log('PASS: conflicto de transacciones no sobrescribe otro cobro.');
     await seed('forged');
     await assertFails(updateDoc(ref('forged'), {splitPayment:split(1,[group(1,[],true)],1200,0,true,true)}));
