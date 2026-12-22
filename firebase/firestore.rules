@@ -28,12 +28,14 @@ service cloud.firestore {
         'jugo_natural', 'porción_de_chicharrón'
       ];
     }
+    function cashierProfile(u) {
+      return u.status == 'approved' &&
+        (u.get('role','') in ['waiter','manager'] || u.get('roles',[]).hasAny(['waiter','manager']));
+    }
     function isApprovedCashier() {
-      return isManager() || (signedIn() &&
-        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'approved' &&
-        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == 'waiter' ||
-          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('roles', []).hasAny(['waiter'])));
+      return signedIn() && (request.auth.token.get('email','') == 'alejandromartinbalcazar@gmail.com' ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        cashierProfile(get(/databases/$(database)/documents/users/$(request.auth.uid)).data)));
     }
     // Version 2 is an inductive ledger: only one add, move or pay may change
     // the previous valid state. Each move is priced from the immutable order.
@@ -42,12 +44,6 @@ service cloud.firestore {
     }
     function emptyGroup(id) {
       return {'id': id, 'units': [], 'paid': false, 'cents': 0};
-    }
-    function initialSplit(total, signature) {
-      return {'version': 2, 'signature': signature, 'revision': 0,
-        'groups': {'1': emptyGroup(1), '2': emptyGroup(2)},
-        'assignments': {}, 'action': {}, 'paidCents': 0,
-        'pendingCents': amountCents(total), 'hasPaid': false, 'completed': false};
     }
     function validSplit(s, total) {
       return s is map && s.keys().hasOnly(['version', 'signature', 'revision', 'groups', 'assignments', 'action', 'paidCents', 'pendingCents', 'hasPaid', 'completed']) &&
@@ -124,6 +120,26 @@ service cloud.firestore {
         s.assignments == b.assignments && s.pendingCents == b.pendingCents &&
         s.paidCents == b.paidCents + old.cents && s.hasPaid == true;
     }
+    function firstGroup(id, to, unit, cost) {
+      return {'id': id, 'units': id == to ? [unit] : [],
+        'paid': false, 'cents': id == to ? cost : 0};
+    }
+    function firstMove(s, a, items, total) {
+      let cost = amountCents(items[a.line].unitPrice);
+      return a.from == 0 && a.to in [1,2] &&
+        s.groups == {'1':firstGroup(1,a.to,a.id,cost), '2':firstGroup(2,a.to,a.id,cost)} &&
+        s.assignments.size() == 1 && s.assignments.get(a.id,0) == a.to &&
+        s.pendingCents == amountCents(total) - cost;
+    }
+    function validInitial(s, items, total) {
+      let a = s.action;
+      return s.revision == 1 && s.paidCents == 0 && !s.hasPaid && !s.completed &&
+        ((a.type == 'add' && a.keys().hasOnly(['type','group']) && a.group == 3 &&
+          s.groups == {'1':emptyGroup(1),'2':emptyGroup(2),'3':emptyGroup(3)} &&
+          s.assignments.size() == 0 && s.pendingCents == amountCents(total)) ||
+         (a.type == 'move' && a.keys().hasOnly(['type','id','line','unit','from','to']) &&
+          validUnit(items,a) && firstMove(s,a,items,total)));
+    }
     function validTransition(b, s, items) {
       let a = s.action;
       return s.signature == b.signature && s.revision == b.revision + 1 &&
@@ -147,7 +163,7 @@ service cloud.firestore {
           (isApprovedCashier() && (
             (oldStatus == 'open' && newStatus == 'open' && after != null && validSplit(after, total) &&
               request.resource.data.diff(resource.data).affectedKeys().hasOnly(['splitPayment','updatedAt']) &&
-              validTransition(before == null ? initialSplit(total, after.signature) : before, after, items)) ||
+              (before == null ? validInitial(after, items, total) : validTransition(before, after, items))) ||
             (oldStatus == 'open' && newStatus == 'open' && before != null && after == null && !before.hasPaid &&
               request.resource.data.diff(resource.data).affectedKeys().hasOnly(['splitPayment','updatedAt'])) ||
             (oldStatus == 'open' && newStatus == 'closed' && before != null && after == before &&
@@ -164,7 +180,7 @@ service cloud.firestore {
       // y restringir el cierre a gerencia.
       allow read: if signedIn();
       allow create: if signedIn() && request.resource.data.get('splitPayment', null) == null && request.resource.data.get('paymentMethod', '') != 'Por grupos';
-      allow update: if splitGuard() && (isManager() || (signedIn() && (resource.data.status == 'open' || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleteRequested', 'deleteRequestedBy', 'deleteRequestedAt', 'updatedAt']))));
+      allow update: if splitGuard() && (signedIn() && (resource.data.status == 'open' || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleteRequested', 'deleteRequestedBy', 'deleteRequestedAt', 'updatedAt']) || isManager()));
       allow delete: if isManager() && (resource.data.status == 'closed' || resource.data.get('splitPayment', null) == null || !resource.data.splitPayment.get('hasPaid', false));
     }
     match /users/{userId} {

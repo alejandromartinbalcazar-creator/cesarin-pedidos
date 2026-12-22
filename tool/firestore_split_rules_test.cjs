@@ -36,7 +36,7 @@ async function main() {
   try {
     await env.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),'users','waiter'),{status:'approved',role:'waiter'}));
     const db=env.authenticatedContext('waiter').firestore(), ref=id=>doc(db,'orders',id);
-    const write=(id,s)=>updateDoc(ref(id),{splitPayment:s});
+    const write=(id,s)=>{console.log('Write '+id+' revision '+s.revision+' '+s.action.type);return updateDoc(ref(id),{splitPayment:s});};
     await seed('legitimate');
     let a=initial(); a=add(a); await assertSucceeds(write('legitimate',a));
     a=move(a,'0:0',1); await assertSucceeds(write('legitimate',a));
