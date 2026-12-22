@@ -33,4 +33,6 @@ jobs:
       - name: Instalar herramientas del emulador
         run: npm install --no-save --no-package-lock firebase@10.14.1 @firebase/rules-unit-testing@3.0.4 firebase-tools@13.35.1
       - name: Pruebas de reglas y concurrencia con datos ficticios
-        run: npx firebase emulators:exec --config tool/firebase.emulator.json --project demo-cesarin-split --only firestore "node tool/firestore_split_rules_test.cjs"
+        run: |
+          node -e "const fs=require('node:fs'); const config=JSON.parse(fs.readFileSync('tool/firebase.emulator.json','utf8')); config.firestore.rules='firebase/firestore.rules'; fs.writeFileSync('firebase.emulator.json',JSON.stringify(config));"
+          npx firebase emulators:exec --config firebase.emulator.json --project demo-cesarin-split --only firestore "node tool/firestore_split_rules_test.cjs"
