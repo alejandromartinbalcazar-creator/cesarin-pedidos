@@ -1,4 +1,9 @@
 rules_version = '2';
+// Existing data model: orders/{id} contains items, total and status; users/{uid}
+// has approval and roles; customProducts, staffNames, appConfig and unmetDemand
+// retain their existing access rules. Optional orders.splitPayment holds a
+// versioned assignment snapshot, revision, groups, amounts in integer cents
+// and completion flags. This is a prototype guard, not a server reconciliation.
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() {
@@ -22,12 +27,53 @@ service cloud.firestore {
         'jugo_natural', 'porción_de_chicharrón'
       ];
     }
+    function isApprovedCashier() {
+      return isManager() || (signedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'approved' &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == 'waiter' ||
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('roles', []).hasAny(['waiter'])));
+    }
+    function validSplit(s, total) {
+      return s is map && s.keys().hasAll(['version', 'signature', 'revision', 'groups', 'paidCents', 'pendingCents', 'hasPaid', 'completed']) &&
+        s.keys().hasOnly(['version', 'signature', 'revision', 'groups', 'paidCents', 'pendingCents', 'hasPaid', 'completed']) &&
+        s.version == 1 && s.signature is string && s.signature.size() <= 100000 &&
+        s.revision is int && s.revision >= 0 && s.groups is list && s.groups.size() > 0 && s.groups.size() <= 20 &&
+        total is number && total > 0 && s.paidCents is int && s.pendingCents is int &&
+        s.paidCents >= 0 && s.pendingCents >= 0 && s.paidCents + s.pendingCents <= total * 100 + 0.001 &&
+        s.hasPaid is bool && s.completed is bool && (s.hasPaid || s.paidCents == 0) &&
+        (!s.completed || (s.pendingCents == 0 && s.hasPaid && s.paidCents >= total * 100 - 0.001));
+    }
+    function splitGuard() {
+      let before = resource.data.get('splitPayment', null);
+      let after = request.resource.data.get('splitPayment', null);
+      let oldStatus = resource.data.status;
+      let newStatus = request.resource.data.status;
+      let stable = request.resource.data.items == resource.data.items && request.resource.data.total == resource.data.total;
+      let paid = before != null && before.get('hasPaid', false);
+      return (before == null && after == null && request.resource.data.get('paymentMethod', '') != 'Por grupos') || (stable &&
+        ((before == after && oldStatus == newStatus) || isApprovedCashier()) &&
+        (after == null || validSplit(after, request.resource.data.total)) &&
+        (before != null || after == null || (oldStatus == 'open' && newStatus == 'open' && after.revision == 1)) &&
+        (before == null || after == null || after == before ||
+          (after.signature == before.signature && after.revision == before.revision + 1 &&
+           after.paidCents >= before.paidCents && (!paid || after.hasPaid))) &&
+        (before == null || after != null ||
+          (!paid && oldStatus == 'open' && newStatus == 'open') ||
+          (isManager() && oldStatus == 'closed' && newStatus == 'open' &&
+            request.resource.data.get('previousSplitPayment', null) == before)) &&
+        (newStatus != 'closed' || (after != null && after.completed && after.pendingCents == 0 &&
+          after.paidCents >= request.resource.data.total * 100 - 0.001 &&
+          after.paidCents <= request.resource.data.total * 100 + 0.001 &&
+          request.resource.data.get('paymentMethod', '') == 'Por grupos')));
+    }
     match /orders/{orderId} {
       // Para el MVP. En producción, reemplazar por roles del documento users/{uid}
       // y restringir el cierre a gerencia.
-      allow read, create: if signedIn();
-      allow update: if isManager() || (signedIn() && (resource.data.status == 'open' || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleteRequested', 'deleteRequestedBy', 'deleteRequestedAt', 'updatedAt'])));
-      allow delete: if isManager();
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.get('splitPayment', null) == null && request.resource.data.get('paymentMethod', '') != 'Por grupos';
+      allow update: if splitGuard() && (isManager() || (signedIn() && (resource.data.status == 'open' || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleteRequested', 'deleteRequestedBy', 'deleteRequestedAt', 'updatedAt']))));
+      allow delete: if isManager() && (resource.data.status == 'closed' || resource.data.get('splitPayment', null) == null || !resource.data.splitPayment.get('hasPaid', false));
     }
     match /users/{userId} {
       allow read: if signedIn();

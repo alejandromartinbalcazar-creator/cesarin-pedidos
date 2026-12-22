@@ -13,6 +13,8 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import 'catalog.dart';
+import 'split_bill.dart';
+import 'split_payment_page.dart';
 import 'design_system.dart';
 import 'firebase_options.dart';
 import 'reload_stub.dart' if (dart.library.html) 'reload_web.dart';
@@ -27,10 +29,19 @@ final dateTimeFormat = DateFormat('dd/MM · HH:mm', 'es_PE');
 final appTextScale = ValueNotifier<double>(1.15);
 final profilePhotoRefresh =
     ValueNotifier<int>(DateTime.now().millisecondsSinceEpoch);
-const appVersion = 'v0.9.10 · 08 ago 2026';
+const appVersion = 'v0.9.11 · 22 dic 2026';
 const avatarOptions = ['🧔', '👨', '👨‍🍳', '👨‍💼', '👨‍🎓', '👩', '👩‍🍳'];
 
 const versionNotes = <VersionNote>[
+  VersionNote(
+    version: 'v0.9.11',
+    date: '22 dic 2026',
+    changes: [
+      'Cobro por grupos: asigna productos individuales arrastrándolos.',
+      'Los grupos pagados quedan bloqueados y la mesa se cierra al pagar todo.',
+      'Se retiró Tarjeta como opción de cobro.',
+    ],
+  ),
   VersionNote(
     version: 'v0.9.10',
     date: '08 ago 2026',
@@ -2943,7 +2954,14 @@ class _OrderEditorState2 extends State<OrderEditor> {
             }
           ]);
         }
-        await orders.doc(widget.orderId).update(data);
+        final ref = orders.doc(widget.orderId);
+        await FirebaseFirestore.instance.runTransaction((tx) async {
+          final current = (await tx.get(ref)).data();
+          if (current == null || current['splitPayment'] != null) {
+            throw const FormatException('Hay un cobro por grupos activo. Cancela la división antes de editar.');
+          }
+          tx.update(ref, data);
+        });
       }
       if (mounted) Navigator.pop(context, true);
     } catch (error) {
@@ -3421,7 +3439,7 @@ class OrderDetail extends StatelessWidget {
   Widget build(BuildContext context) {
     final data = doc.data()!;
     final manager = user.role == 'manager';
-    final editable = isActiveOrder(data) || manager;
+    final editable = (isActiveOrder(data) || manager) && data['splitPayment'] == null;
     final marked = data['deleteRequested'] == true;
     return Scaffold(
       appBar: AppBar(title: Text(orderLocation(data)), actions: [
@@ -3507,7 +3525,7 @@ class OrderDetail extends StatelessWidget {
         const SizedBox(height: 12),
         Text('Total: ${soles.format((data['total'] as num).toDouble())}',
             style: Theme.of(context).textTheme.titleLarge),
-        if (data['status'] == 'closed') ...[
+        if (data['status'] == 'closed' || data['splitPayment'] != null) ...[
           const SizedBox(height: 12),
           PaymentTracking(data: data),
         ],
@@ -3671,6 +3689,22 @@ class PaymentTracking extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (data['splitPayment'] != null) {
+      try {
+        final bill = SplitBill.fromOrder(data);
+        return Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Cobro por grupos', style: Theme.of(context).textTheme.titleMedium),
+            Text('Cobrado: ${soles.format(bill.paidCents / 100)} / ${soles.format(bill.total / 100)}'),
+            ...bill.groups.where((g) => g.units.isNotEmpty).map((g) => ListTile(
+              dense: true, title: Text('Grupo ${g.id} · ${g.paid ? "Pagado" : "Pendiente"}'),
+              subtitle: Text(bill.units.where((u) => g.units.contains(u.id)).map((u) => u.name).join(', ')),
+              trailing: Text(soles.format(bill.groupTotal(g.id) / 100)),
+            )),
+          ],
+        )));
+      } on FormatException catch (e) { return Card(child: ListTile(title: Text(e.message))); }
+    }
     final received = data['amountReceived'];
     final change = data['changeDue'];
     final hasCashTracking = received is num;
@@ -4819,6 +4853,8 @@ Future<void> reopenOrder(BuildContext context, String id,
     'previousClosedAt': data['closedAt'],
     'previousAmountReceived': data['amountReceived'],
     'previousChangeDue': data['changeDue'],
+    if (data['splitPayment'] != null) 'previousSplitPayment': data['splitPayment'],
+    'splitPayment': FieldValue.delete(),
     'paymentMethod': FieldValue.delete(),
     'chargedBy': FieldValue.delete(),
     'chargedByAvatar': FieldValue.delete(),
@@ -5315,100 +5351,96 @@ Future<void> updateState(String id, String value) {
 }
 
 Future<void> paymentDialog(
-    BuildContext context, String id, AppUser user, double total) async {
-  String payment = 'Efectivo';
-  final received = TextEditingController();
+    BuildContext context, String id, AppUser user, double ignoredTotal) async {
+  final ref = FirebaseFirestore.instance.collection('orders').doc(id);
   try {
-    await showDialog(
-        context: context,
-        builder: (dialog) => StatefulBuilder(
-              builder: (context, setDialogState) {
-                final amount = double.tryParse(
-                    received.text.trim().replaceAll(',', '.'));
-                final change = amount == null ? null : amount - total;
-                final validCashAmount = amount == null || amount >= total;
-                return AlertDialog(
-                    title: const Text('Cerrar pedido'),
-                    content: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Align(
-                          alignment: Alignment.centerLeft,
-                          child: Text('Total: ${soles.format(total)}',
-                              style: Theme.of(context).textTheme.titleMedium)),
-                      const SizedBox(height: 14),
-                      DropdownButtonFormField<String>(
-                          initialValue: payment,
-                          items: const [
-                            DropdownMenuItem(
-                                value: 'Efectivo', child: Text('Efectivo')),
-                            DropdownMenuItem(
-                                value: 'Yape/Plin', child: Text('Yape / Plin')),
-                            DropdownMenuItem(
-                                value: 'Tarjeta', child: Text('Tarjeta'))
-                          ],
-                          onChanged: (value) => setDialogState(
-                              () => payment = value ?? payment)),
-                      if (payment == 'Efectivo') ...[
-                        const SizedBox(height: 14),
-                        TextField(
-                            controller: received,
-                            keyboardType: const TextInputType.numberWithOptions(
-                                decimal: true),
-                            onChanged: (_) => setDialogState(() {}),
-                            decoration: InputDecoration(
-                                labelText: 'Monto recibido (opcional)',
-                                prefixText: 'S/ ',
-                                errorText: validCashAmount
-                                    ? null
-                                    : 'El monto es menor que el total')),
-                        if (change != null && validCashAmount)
-                          Padding(
-                              padding: const EdgeInsets.only(top: 12),
-                              child: Container(
-                                  width: double.infinity,
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                      color: CesarinColors.peach,
-                                      borderRadius: BorderRadius.circular(12)),
-                                  child: Text('Vuelto: ${soles.format(change)}',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleMedium
-                                          ?.copyWith(
-                                              fontWeight: FontWeight.w800))))
-                      ]
-                    ]),
-                    actions: [
-                      TextButton(
-                          onPressed: () => Navigator.pop(dialog),
-                          child: const Text('Cancelar')),
-                      FilledButton(
-                          onPressed: !validCashAmount
-                              ? null
-                              : () async {
-                                  final update = <String, dynamic>{
-                                    'status': 'closed',
-                                    'paymentMethod': payment,
-                                    'chargedBy': user.name,
-                                    'chargedByAvatar': user.avatar,
-                                    'closedAt': FieldValue.serverTimestamp(),
-                                    'updatedAt': FieldValue.serverTimestamp()
-                                  };
-                                  if (payment == 'Efectivo' && amount != null) {
-                                    update['amountReceived'] = amount;
-                                    update['changeDue'] = amount - total;
-                                  }
-                                  await FirebaseFirestore.instance
-                                      .collection('orders')
-                                      .doc(id)
-                                      .update(update);
-                                  if (dialog.mounted) Navigator.pop(dialog);
-                                },
-                          child: const Text('Confirmar cobro'))
-                    ]);
-              },
-            ));
-  } finally {
-    received.dispose();
+    final current = (await ref.get(const GetOptions(source: Source.server))).data();
+    if (!context.mounted) return;
+    if (current == null || !isActiveOrder(current)) {
+      snack(context, 'Este pedido ya no está abierto.');
+      return;
+    }
+    final total = (current['total'] as num?)?.toDouble() ?? 0;
+    Future<void> openSplit() async {
+      if (!context.mounted) return;
+      await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) =>
+        SplitPaymentPage(orderId: id, waiter: user.name, avatar: user.avatar,
+          location: orderLocation(current))));
+      if (!context.mounted) return;
+      // Refresh even when leaving with Back: assignments and payments are persisted.
+      final refreshed = await ref.get();
+      if (context.mounted && refreshed.exists) {
+        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => OrderDetail(doc: refreshed, user: user)));
+      }
+    }
+    if (current['splitPayment'] != null) {
+      await openSplit();
+      return;
+    }
+    String payment = 'Efectivo';
+    final received = TextEditingController();
+    bool submitting = false;
+    try {
+      final split = await showDialog<bool>(context: context, barrierDismissible: false,
+        builder: (dialog) => StatefulBuilder(builder: (context, setDialogState) {
+          final raw = received.text.trim().replaceAll(',', '.');
+          final amount = double.tryParse(raw);
+          final change = amount == null ? null : amount - total;
+          final validCash = payment != 'Efectivo' || raw.isEmpty || (amount != null && amount.isFinite && amount >= total);
+          return AlertDialog(title: const Text('Cobrar pedido'),
+            content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('Total: ${soles.format(total)}', style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 14),
+              DropdownButtonFormField<String>(initialValue: payment, items: const [
+                DropdownMenuItem(value: 'Efectivo', child: Text('Efectivo')),
+                DropdownMenuItem(value: 'Yape/Plin', child: Text('Yape / Plin')),
+              ], onChanged: submitting ? null : (v) => setDialogState(() => payment = v ?? payment)),
+              if (payment == 'Efectivo') ...[
+                const SizedBox(height: 12),
+                TextField(controller: received, enabled: !submitting, keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  onChanged: (_) => setDialogState(() {}), decoration: InputDecoration(labelText: 'Monto recibido (opcional)', prefixText: 'S/ ', errorText: validCash ? null : 'Monto inválido o menor al total')),
+                if (change != null && validCash) Text('Vuelto: ${soles.format(change)}'),
+              ],
+              if (current['status'] == 'open' && !usesCustomerDetails(current)) ...[
+                const SizedBox(height: 14),
+                OutlinedButton.icon(onPressed: submitting ? null : () => Navigator.pop(dialog, true),
+                  icon: const Icon(Icons.groups), label: const Text('Pagar por grupos')),
+              ],
+            ])),
+            actions: [
+              TextButton(onPressed: submitting ? null : () => Navigator.pop(dialog, false), child: const Text('Cancelar')),
+              FilledButton(onPressed: submitting || !validCash ? null : () async {
+                setDialogState(() => submitting = true);
+                try {
+                  await FirebaseFirestore.instance.runTransaction((tx) async {
+                    final latest = (await tx.get(ref)).data();
+                    if (latest == null || !isActiveOrder(latest) || latest['splitPayment'] != null ||
+                        (latest['total'] as num?)?.toDouble() != total ||
+                        latest['updatedAt'] != current['updatedAt']) {
+                      throw const FormatException('El pedido cambió. Vuelve a abrir el cobro.');
+                    }
+                    tx.update(ref, {
+                      'status': 'closed', 'paymentMethod': payment, 'chargedBy': user.name,
+                      'chargedByAvatar': user.avatar, 'closedAt': FieldValue.serverTimestamp(),
+                      'updatedAt': FieldValue.serverTimestamp(),
+                      if (payment == 'Efectivo' && amount != null) 'amountReceived': amount,
+                      if (payment == 'Efectivo' && amount != null) 'changeDue': amount - total,
+                    });
+                  });
+                  if (dialog.mounted) Navigator.pop(dialog, false);
+                } catch (e) {
+                  if (dialog.mounted) {
+                    setDialogState(() => submitting = false);
+                    snack(dialog, e is FormatException ? e.message : 'No se pudo cobrar. Inténtalo nuevamente.');
+                  }
+                }
+              }, child: const Text('Confirmar cobro')),
+            ]);
+        }));
+      if (split == true && context.mounted) await openSplit();
+    } finally { received.dispose(); }
+  } catch (e) {
+    if (context.mounted) snack(context, e is FormatException ? e.message : 'No se pudo cargar el pedido. Revisa la conexión.');
   }
 }
 
@@ -5502,3 +5534,4 @@ int relevance(String name, String query) {
   }
   return score;
 }
+
